@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crystal Forest — 2D Fantasy Platformer</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas" width="1280" height="720" tabindex="0" aria-label="Crystal Forest Game Canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <div id="hud-hearts" class="hud-pill hearts-pill" aria-label="Health"></div>
+        <div id="hud-level" class="hud-pill level-pill">Level 1 — Sunlit Glade</div>
+        <div id="hud-loop" class="hud-pill loop-pill hidden">LOOP 2 • 1.18×</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-pill stat-pill"><span class="icon-crystal">✦</span> <span id="hud-coins">0 / 20</span></div>
+        <div class="hud-pill stat-pill"><span class="icon-gem">★</span> <span id="hud-gems">0 / 1</span></div>
+        <div class="hud-pill stat-pill">⏱ <span id="hud-timer">00:00.0</span></div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-hud-mute" class="hud-icon-btn" type="button" title="Toggle Mute (M)">🔊</button>
+        <button id="btn-hud-pause" class="hud-icon-btn" type="button" title="Pause (P / Esc)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Title Screen -->
+    <section id="screen-title" class="overlay">
+      <div class="panel title-panel">
+        <div class="title-eyebrow">12 LEVELS • 4 REALMS • ENDLESS SPEED LOOP</div>
+        <h1 class="game-title">Crystal Forest</h1>
+        <p class="game-tagline">Journey from the enchanted forest to the clouds, down into the molten depths, and back across the frozen frontier!</p>
+
+        <div class="section-label">Choose Your Champion</div>
+        <div id="char-select-grid" class="char-select-grid"></div>
+
+        <div class="title-actions">
+          <button id="btn-start" class="btn btn-primary" type="button">Start Adventure</button>
+          <button id="btn-title-mute" class="btn btn-ghost" type="button">🔊 Sound On</button>
+        </div>
+
+        <div class="section-label">Or Jump Directly to a Level</div>
+        <div id="level-select-grid" class="level-select-grid"></div>
+
+        <div class="controls-bar">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+          <span><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> Jump</span>
+          <span><kbd>X</kbd> / <kbd>J</kbd> / <kbd>F</kbd> / <kbd>Shift</kbd> Attack</span>
+          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>M</kbd> Mute</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay hidden">
+      <div class="panel compact-panel">
+        <h2>Paused</h2>
+        <p class="panel-sub">Take a breath before your next leap.</p>
+        <div class="stack-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-restart-pause" class="btn btn-secondary" type="button">Restart Level (R)</button>
+          <button id="btn-title-pause" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete Overlay -->
+    <section id="screen-complete" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div id="complete-best-badge" class="best-badge hidden">★ NEW PERSONAL BEST!</div>
+        <h2 id="complete-title">Level Cleared!</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Crystals</span>
+            <span id="complete-coins" class="stat-value cyan">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Hidden Relics</span>
+            <span id="complete-gems" class="stat-value gold">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Time</span>
+            <span id="complete-time" class="stat-value">00:00.0</span>
+          </div>
+        </div>
+        <div class="stack-actions">
+          <button id="btn-next-level" class="btn btn-primary" type="button">Next Level →</button>
+          <button id="btn-replay-level" class="btn btn-ghost" type="button">Replay Level</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="screen-gameover" class="overlay hidden">
+      <div class="panel compact-panel">
+        <h2>Out of Hearts</h2>
+        <p class="panel-sub">The creatures got the better of you — try again!</p>
+        <div class="stack-actions">
+          <button id="btn-retry-gameover" class="btn btn-primary" type="button">Retry Level (R)</button>
+          <button id="btn-title-gameover" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory Screen -->
+    <section id="screen-victory" class="overlay hidden">
+      <div class="panel victory-panel">
+        <div class="title-eyebrow">ALL 12 LEVELS COMPLETE</div>
+        <h2 id="victory-heading" class="victory-heading">Loop 1 Conquered!</h2>
+        <p class="panel-sub">Ready to loop back to the Crystal Forest at a faster pace?</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Total Crystals</span>
+            <span id="victory-coins" class="stat-value cyan">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Hidden Relics</span>
+            <span id="victory-gems" class="stat-value gold">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Time</span>
+            <span id="victory-time" class="stat-value">00:00.0</span>
+          </div>
+        </div>
+        <div id="victory-breakdown" class="victory-breakdown"></div>
+        <div class="title-actions">
+          <button id="btn-next-loop" class="btn btn-primary" type="button">Continue to Loop 2 (1.18× Faster!) →</button>
+          <button id="btn-play-again" class="btn btn-secondary" type="button">Restart Loop 1</button>
+          <button id="btn-title-victory" class="btn btn-ghost" type="button">Title</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

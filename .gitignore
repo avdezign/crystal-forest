@@ -1,0 +1,5 @@
+.DS_Store
+node_modules/
+dist/mac/
+00_original_files_andre-vandal_2026_12_17/
+*.log

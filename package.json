@@ -1,0 +1,14 @@
+{
+  "name": "crystal-forest",
+  "version": "1.0.0",
+  "description": "Crystal Forest — 2D Fantasy Platformer (Standalone HTML5 + Native macOS App)",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:web && npm run build:mac",
+    "build:web": "node scripts/build-web.mjs",
+    "build:mac": "node scripts/build-mac.mjs",
+    "verify": "node scripts/verify-levels.mjs",
+    "dev": "node scripts/dev-server.mjs"
+  }
+}
