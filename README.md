@@ -2,6 +2,12 @@
 
 A self-contained 2D fantasy platformer built with HTML5 Canvas 2D and the Web Audio API (zero external asset dependencies), packaged both as a standalone offline HTML5 file and a native macOS `.app` bundle.
 
+## Direct Links
+- **Play Online (HTML5):** https://avdezign.github.io/crystal-forest/
+- **Download Standalone HTML5 File:** https://github.com/avdezign/crystal-forest/releases/download/v1.0.0/Crystal-Forest-Web.html
+- **Download Native macOS App (`Crystal Forest.app`):** https://github.com/avdezign/crystal-forest/releases/download/v1.0.0/Crystal-Forest-macOS.zip
+  *(If macOS Gatekeeper warns on first launch, right-click `Crystal Forest.app` → **Open** → **Open**.)*
+
 ## Features
 - **3 Playable Characters with Unique Attacks:**
   - **Hero** — Fast Emerald Sword slash
