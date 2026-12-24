@@ -1,0 +1,5041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Crystal Forest — 2D Fantasy Platformer</title>
+  <style>
+* {
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0b1420;
+  font-family: "Avenir Next", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  color: #f3f9ff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#stage {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  max-width: 100vw;
+  max-height: 100vh;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  background: #0d1b2a;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* HUD */
+#hud {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-pill {
+  background: rgba(11, 20, 34, 0.74);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(155, 240, 255, 0.24);
+  border-radius: 999px;
+  padding: 5px 13px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.loop-pill {
+  background: linear-gradient(135deg, rgba(255, 165, 65, 0.9), rgba(255, 86, 120, 0.9));
+  color: #160a0d;
+  border-color: rgba(255, 232, 168, 0.7);
+}
+
+.hearts-pill {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+}
+
+.heart {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.heart.full {
+  color: #ff577f;
+  text-shadow: 0 0 10px rgba(255, 87, 127, 0.7);
+}
+
+.heart.empty {
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.icon-crystal {
+  color: #6df6ff;
+}
+
+.icon-gem {
+  color: #ffd95e;
+}
+
+.hud-icon-btn {
+  pointer-events: auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(155, 240, 255, 0.3);
+  background: rgba(11, 20, 34, 0.78);
+  color: #f4fbff;
+  font-size: 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+.hud-icon-btn:hover {
+  background: rgba(26, 48, 72, 0.92);
+  transform: scale(1.06);
+}
+
+/* Overlays */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 15, 26, 0.5);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 20;
+  padding: 14px;
+}
+
+.panel {
+  background: linear-gradient(160deg, rgba(16, 30, 48, 0.93), rgba(10, 18, 32, 0.95));
+  border: 1px solid rgba(130, 242, 255, 0.32);
+  border-radius: 20px;
+  padding: 20px 26px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.title-panel {
+  width: min(920px, 96%);
+  max-height: 95%;
+  overflow-y: auto;
+}
+
+.compact-panel {
+  width: min(440px, 90%);
+}
+
+.victory-panel {
+  width: min(680px, 94%);
+}
+
+.title-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: #7ef9ff;
+  margin-bottom: 2px;
+}
+
+.game-title {
+  margin: 0;
+  font-size: clamp(32px, 4.4vw, 48px);
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #ffffff 10%, #8bf7ff 55%, #59e39d 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(78, 245, 214, 0.35));
+}
+
+.victory-heading {
+  margin: 4px 0 8px;
+  font-size: 30px;
+  color: #ffe87a;
+}
+
+.game-tagline,
+.panel-sub {
+  margin: 6px auto 14px;
+  max-width: 620px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: #cde3f5;
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #9ec8e6;
+  margin-bottom: 8px;
+}
+
+.char-select-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.char-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1.5px solid rgba(155, 240, 255, 0.2);
+  border-radius: 13px;
+  padding: 9px 12px;
+  color: #f3f9ff;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+}
+
+.char-card:hover {
+  transform: translateY(-2px);
+  background: rgba(78, 245, 214, 0.12);
+}
+
+.char-card.selected {
+  border-color: #5ef2d6;
+  background: rgba(78, 245, 214, 0.2);
+  box-shadow: 0 0 18px rgba(78, 245, 214, 0.26);
+}
+
+.char-icon {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.char-name {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.char-weapon {
+  font-size: 11px;
+  color: #c5e2f7;
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.stack-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.btn {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, #3be8b0, #38c9f5);
+  color: #071926;
+  box-shadow: 0 8px 22px rgba(56, 201, 245, 0.38);
+}
+
+.btn-secondary {
+  background: rgba(94, 210, 255, 0.18);
+  color: #dcf7ff;
+  border: 1px solid rgba(110, 232, 255, 0.38);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: #dbeeff;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.level-select-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.level-card {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(155, 240, 255, 0.2);
+  border-left: 4px solid #4ef5d6;
+  border-radius: 10px;
+  padding: 7px 9px;
+  color: #f3f9ff;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.level-card.biome-forest { border-left-color: #4be38a; }
+.level-card.biome-clouds { border-left-color: #79d8ff; }
+.level-card.biome-underground { border-left-color: #ff7b3d; }
+.level-card.biome-frozen { border-left-color: #a8f5ff; }
+
+.level-card:hover {
+  transform: translateY(-2px);
+  background: rgba(78, 245, 214, 0.14);
+}
+
+.level-card-num {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #7ef9ff;
+}
+
+.level-card-name {
+  font-size: 13px;
+  font-weight: 800;
+  margin: 2px 0 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.level-card-stats {
+  font-size: 11px;
+  color: #d6eefc;
+}
+
+.level-card-stats.muted {
+  color: rgba(205, 227, 245, 0.58);
+}
+
+.controls-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  color: #b7d3e8;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  margin: 0 1px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: inherit;
+  color: #eef9ff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 5px;
+}
+
+.best-badge {
+  display: inline-block;
+  background: linear-gradient(135deg, #ffd95e, #ff9f43);
+  color: #211404;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 14px 0;
+}
+
+.stat-box {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #a9c7de;
+}
+
+.stat-value {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.stat-value.cyan {
+  color: #6df6ff;
+}
+
+.stat-value.gold {
+  color: #ffd95e;
+}
+
+.victory-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 18px;
+  text-align: left;
+}
+
+.victory-row {
+  display: grid;
+  grid-template-columns: 1.7fr 0.7fr 0.7fr 0.8fr;
+  align-items: center;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+
+</style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas" width="1280" height="720" tabindex="0" aria-label="Crystal Forest Game Canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <header id="hud" class="hidden">
+      <div class="hud-group">
+        <div id="hud-hearts" class="hud-pill hearts-pill" aria-label="Health"></div>
+        <div id="hud-level" class="hud-pill level-pill">Level 1 — Sunlit Glade</div>
+        <div id="hud-loop" class="hud-pill loop-pill hidden">LOOP 2 • 1.18×</div>
+      </div>
+      <div class="hud-group">
+        <div class="hud-pill stat-pill"><span class="icon-crystal">✦</span> <span id="hud-coins">0 / 20</span></div>
+        <div class="hud-pill stat-pill"><span class="icon-gem">★</span> <span id="hud-gems">0 / 1</span></div>
+        <div class="hud-pill stat-pill">⏱ <span id="hud-timer">00:00.0</span></div>
+      </div>
+      <div class="hud-group">
+        <button id="btn-hud-mute" class="hud-icon-btn" type="button" title="Toggle Mute (M)">🔊</button>
+        <button id="btn-hud-pause" class="hud-icon-btn" type="button" title="Pause (P / Esc)">⏸</button>
+      </div>
+    </header>
+
+    <!-- Title Screen -->
+    <section id="screen-title" class="overlay">
+      <div class="panel title-panel">
+        <div class="title-eyebrow">12 LEVELS • 4 REALMS • ENDLESS SPEED LOOP</div>
+        <h1 class="game-title">Crystal Forest</h1>
+        <p class="game-tagline">Journey from the enchanted forest to the clouds, down into the molten depths, and back across the frozen frontier!</p>
+
+        <div class="section-label">Choose Your Champion</div>
+        <div id="char-select-grid" class="char-select-grid"></div>
+
+        <div class="title-actions">
+          <button id="btn-start" class="btn btn-primary" type="button">Start Adventure</button>
+          <button id="btn-title-mute" class="btn btn-ghost" type="button">🔊 Sound On</button>
+        </div>
+
+        <div class="section-label">Or Jump Directly to a Level</div>
+        <div id="level-select-grid" class="level-select-grid"></div>
+
+        <div class="controls-bar">
+          <span><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Move</span>
+          <span><kbd>Space</kbd> / <kbd>W</kbd> / <kbd>↑</kbd> Jump</span>
+          <span><kbd>X</kbd> / <kbd>J</kbd> / <kbd>F</kbd> / <kbd>Shift</kbd> Attack</span>
+          <span><kbd>P</kbd> / <kbd>Esc</kbd> Pause</span>
+          <span><kbd>R</kbd> Restart</span>
+          <span><kbd>M</kbd> Mute</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <section id="screen-pause" class="overlay hidden">
+      <div class="panel compact-panel">
+        <h2>Paused</h2>
+        <p class="panel-sub">Take a breath before your next leap.</p>
+        <div class="stack-actions">
+          <button id="btn-resume" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-restart-pause" class="btn btn-secondary" type="button">Restart Level (R)</button>
+          <button id="btn-title-pause" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Level Complete Overlay -->
+    <section id="screen-complete" class="overlay hidden">
+      <div class="panel compact-panel">
+        <div id="complete-best-badge" class="best-badge hidden">★ NEW PERSONAL BEST!</div>
+        <h2 id="complete-title">Level Cleared!</h2>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Crystals</span>
+            <span id="complete-coins" class="stat-value cyan">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Hidden Relics</span>
+            <span id="complete-gems" class="stat-value gold">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Time</span>
+            <span id="complete-time" class="stat-value">00:00.0</span>
+          </div>
+        </div>
+        <div class="stack-actions">
+          <button id="btn-next-level" class="btn btn-primary" type="button">Next Level →</button>
+          <button id="btn-replay-level" class="btn btn-ghost" type="button">Replay Level</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Overlay -->
+    <section id="screen-gameover" class="overlay hidden">
+      <div class="panel compact-panel">
+        <h2>Out of Hearts</h2>
+        <p class="panel-sub">The creatures got the better of you — try again!</p>
+        <div class="stack-actions">
+          <button id="btn-retry-gameover" class="btn btn-primary" type="button">Retry Level (R)</button>
+          <button id="btn-title-gameover" class="btn btn-ghost" type="button">Return to Title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Victory Screen -->
+    <section id="screen-victory" class="overlay hidden">
+      <div class="panel victory-panel">
+        <div class="title-eyebrow">ALL 12 LEVELS COMPLETE</div>
+        <h2 id="victory-heading" class="victory-heading">Loop 1 Conquered!</h2>
+        <p class="panel-sub">Ready to loop back to the Crystal Forest at a faster pace?</p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Total Crystals</span>
+            <span id="victory-coins" class="stat-value cyan">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Hidden Relics</span>
+            <span id="victory-gems" class="stat-value gold">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Total Time</span>
+            <span id="victory-time" class="stat-value">00:00.0</span>
+          </div>
+        </div>
+        <div id="victory-breakdown" class="victory-breakdown"></div>
+        <div class="title-actions">
+          <button id="btn-next-loop" class="btn btn-primary" type="button">Continue to Loop 2 (1.18× Faster!) →</button>
+          <button id="btn-play-again" class="btn btn-secondary" type="button">Restart Loop 1</button>
+          <button id="btn-title-victory" class="btn btn-ghost" type="button">Title</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+(() => {
+'use strict';
+
+// --- constants.js ---
+const VIEW_WIDTH = 1280;
+const VIEW_HEIGHT = 720;
+const TILE_SIZE = 40;
+const FIXED_DT = 1 / 60;
+const MAX_FRAME_DT = 0.05;
+const PHYSICS = {
+  MOVE_SPEED: 290,
+  GROUND_ACCEL: 2600,
+  GROUND_DECEL: 2800,
+  AIR_ACCEL: 1850,
+  AIR_DECEL: 1200,
+  GRAVITY: 1520,
+  FALL_GRAVITY_MULT: 1.28,
+  MAX_FALL_SPEED: 780,
+  JUMP_VELOCITY: -610,
+  JUMP_CUT_MULT: 0.45,
+  STOMP_BOUNCE: -480,
+  STOMP_HIGH_BOUNCE: -595,
+  COYOTE_TIME: 0.11,
+  JUMP_BUFFER_TIME: 0.11,
+  INVULN_DURATION: 1.35,
+  KNOCKBACK_X: 250,
+  KNOCKBACK_Y: -340,
+};
+const PLAYER_SIZE = {
+  WIDTH: 26,
+  HEIGHT: 38,
+  MAX_HEARTS: 3,
+};
+const CHARACTERS = {
+  hero: {
+    id: 'hero',
+    name: 'Hero',
+    weapon: 'Emerald Sword',
+    desc: 'Fast, crisp sword slash',
+    attackType: 'sword',
+    attackCooldown: 0.28,
+    attackDuration: 0.18,
+    attackRange: 56,
+    attackHeight: 38,
+    accentColor: '#4ef5d6',
+  },
+  wizard: {
+    id: 'wizard',
+    name: 'Wizard',
+    weapon: 'Arcane Bolt',
+    desc: 'Ranged magic spell',
+    attackType: 'spell',
+    attackCooldown: 0.4,
+    attackDuration: 0.16,
+    projectileSpeed: 540,
+    projectileLife: 0.58,
+    accentColor: '#b37dff',
+  },
+  orc: {
+    id: 'orc',
+    name: 'Orc',
+    weapon: 'Spiked Club',
+    desc: 'Wide, heavy club smash',
+    attackType: 'club',
+    attackCooldown: 0.42,
+    attackDuration: 0.24,
+    attackRange: 72,
+    attackHeight: 52,
+    accentColor: '#ffad4f',
+  },
+};
+const CHARACTER_LIST = [CHARACTERS.hero, CHARACTERS.wizard, CHARACTERS.orc];
+const GAME_STATES = {
+  TITLE: 'TITLE',
+  PLAYING: 'PLAYING',
+  PAUSED: 'PAUSED',
+  LEVEL_COMPLETE: 'LEVEL_COMPLETE',
+  VICTORY: 'VICTORY',
+  GAME_OVER: 'GAME_OVER',
+};
+
+// --- storage.js ---
+const STORAGE_KEY = 'crystal_forest_save_v1';
+function loadProgress() {
+  const fallback = {
+    muted: false,
+    character: 'hero',
+    highestLoop: 1,
+    levels: {},
+  };
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return fallback;
+    return {
+      muted: Boolean(parsed.muted),
+      character: typeof parsed.character === 'string' ? parsed.character : 'hero',
+      highestLoop: typeof parsed.highestLoop === 'number' && parsed.highestLoop >= 1 ? parsed.highestLoop : 1,
+      levels: parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {},
+    };
+  } catch {
+    return fallback;
+  }
+}
+function saveProgress(data) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota or private mode failures
+  }
+}
+function recordLevelCompletion(progress, levelId, stats) {
+  const prev = progress.levels[levelId] || null;
+  const isNewBestTime = !prev || stats.time < prev.bestTime;
+  const isNewBestCoins = !prev || stats.coins > prev.bestCoins;
+  const isNewBestGems = !prev || stats.gems > prev.bestGems;
+
+  const updated = {
+    completed: true,
+    bestCoins: prev ? Math.max(prev.bestCoins, stats.coins) : stats.coins,
+    totalCoins: stats.totalCoins,
+    bestGems: prev ? Math.max(prev.bestGems, stats.gems) : stats.gems,
+    totalGems: stats.totalGems,
+    bestTime: prev ? Math.min(prev.bestTime, stats.time) : stats.time,
+  };
+
+  progress.levels[levelId] = updated;
+  saveProgress(progress);
+
+  return {
+    record: updated,
+    isNewBest: isNewBestTime || isNewBestCoins || isNewBestGems,
+    isNewBestTime,
+    isNewBestCoins,
+    isNewBestGems,
+  };
+}
+
+// --- audio.js ---
+class AudioEngine {
+  constructor(initialMuted = false) {
+    this.ctx = null;
+    this.master = null;
+    this.ambientGain = null;
+    this.muted = initialMuted;
+    this.coinCombo = 0;
+    this.lastCoinTime = 0;
+    this.ambientTimer = null;
+    this.ambientStep = 0;
+    this.ambientTheme = 0;
+    this.ambientRunning = false;
+  }
+
+  unlock() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.42;
+      this.master.connect(this.ctx.destination);
+
+      this.ambientGain = this.ctx.createGain();
+      this.ambientGain.gain.value = 0.22;
+      this.ambientGain.connect(this.master);
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+  }
+
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.muted ? 0 : 0.42, this.ctx.currentTime, 0.02);
+    }
+  }
+
+  toggleMute() {
+    this.setMuted(!this.muted);
+    return this.muted;
+  }
+
+  setAmbientTheme(themeIndex) {
+    this.ambientTheme = themeIndex;
+  }
+
+  startAmbient() {
+    if (this.ambientRunning) return;
+    this.ambientRunning = true;
+    // Gentle generative pentatonic forest harp/chime pulse
+    const scales = [
+      [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5], // Level 1: C major pentatonic (bright sunlit)
+      [440.0, 523.25, 587.33, 659.25, 783.99, 880.0],  // Level 2: A minor pentatonic (canopy twilight)
+      [392.0, 466.16, 523.25, 587.33, 698.46, 783.99], // Level 3: G minor pentatonic (ancient shrine)
+    ];
+
+    const scheduleNote = () => {
+      if (!this.ambientRunning) return;
+      if (this.ctx && this.ctx.state === 'running' && !this.muted) {
+        const scale = scales[this.ambientTheme % scales.length];
+        const pattern = [0, 2, 4, 3, 1, 5, 2, 4];
+        const idx = pattern[this.ambientStep % pattern.length];
+        const freq = scale[idx] * (this.ambientStep % 8 === 0 ? 0.5 : 1);
+        this._playAmbientNote(freq, this.ambientStep % 8 === 0 ? 1.4 : 0.85);
+        this.ambientStep += 1;
+      }
+      this.ambientTimer = window.setTimeout(scheduleNote, 680 + Math.random() * 260);
+    };
+
+    this.ambientTimer = window.setTimeout(scheduleNote, 400);
+  }
+
+  stopAmbient() {
+    this.ambientRunning = false;
+    if (this.ambientTimer) {
+      clearTimeout(this.ambientTimer);
+      this.ambientTimer = null;
+    }
+  }
+
+  _playAmbientNote(freq, duration) {
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.ambientGain);
+    osc.start(now);
+    osc.stop(now + duration + 0.04);
+  }
+
+  _tone(type, startFreq, endFreq, duration, volume = 0.25, delay = 0) {
+    if (!this.ctx || this.muted) return;
+    const now = this.ctx.currentTime + delay;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(startFreq, now);
+    if (endFreq !== startFreq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+    }
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(this.master);
+    osc.start(now);
+    osc.stop(now + duration + 0.03);
+  }
+
+  playJump() {
+    this.unlock();
+    this._tone('triangle', 260, 560, 0.14, 0.24);
+    this._tone('sine', 390, 720, 0.11, 0.12, 0.02);
+  }
+
+  playLand() {
+    this.unlock();
+    this._tone('sine', 130, 62, 0.08, 0.16);
+  }
+
+  playCoin() {
+    this.unlock();
+    const now = performance.now();
+    if (now - this.lastCoinTime < 900) {
+      this.coinCombo = Math.min(this.coinCombo + 1, 7);
+    } else {
+      this.coinCombo = 0;
+    }
+    this.lastCoinTime = now;
+    const semitoneMult = Math.pow(2, this.coinCombo / 12);
+    const base = 660 * semitoneMult;
+    this._tone('sine', base, base * 1.02, 0.13, 0.22, 0);
+    this._tone('triangle', base * 1.5, base * 1.52, 0.18, 0.18, 0.055);
+  }
+
+  playGem() {
+    this.unlock();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, i) => {
+      this._tone('triangle', n, n * 1.01, 0.28, 0.22, i * 0.065);
+      this._tone('sine', n * 2, n * 2, 0.22, 0.1, i * 0.065 + 0.02);
+    });
+  }
+
+  playStomp() {
+    this.unlock();
+    this._tone('square', 220, 95, 0.11, 0.18, 0);
+    this._tone('triangle', 320, 640, 0.14, 0.22, 0.04);
+  }
+
+  playHurt() {
+    this.unlock();
+    this._tone('sawtooth', 240, 85, 0.24, 0.22, 0);
+    this._tone('triangle', 170, 65, 0.26, 0.2, 0.04);
+  }
+
+  playCheckpoint() {
+    this.unlock();
+    const notes = [440, 554.37, 659.25, 880];
+    notes.forEach((n, i) => {
+      this._tone('sine', n, n, 0.26, 0.2, i * 0.07);
+    });
+  }
+
+  playSecretReveal() {
+    this.unlock();
+    const notes = [587.33, 739.99, 880, 1174.66];
+    notes.forEach((n, i) => {
+      this._tone('sine', n, n * 1.01, 0.22, 0.14, i * 0.05);
+    });
+  }
+
+  playPortal() {
+    this.unlock();
+    const notes = [392, 523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, i) => {
+      this._tone('triangle', n, n * 1.02, 0.36, 0.22, i * 0.07);
+      this._tone('sine', n * 1.5, n * 1.5, 0.3, 0.12, i * 0.07 + 0.03);
+    });
+  }
+
+  playAttack(attackType) {
+    this.unlock();
+    if (attackType === 'sword') {
+      this._tone('triangle', 740, 260, 0.11, 0.2);
+      this._tone('sine', 1120, 440, 0.09, 0.12, 0.015);
+    } else if (attackType === 'spell') {
+      this._tone('sine', 520, 980, 0.16, 0.2);
+      this._tone('triangle', 780, 1320, 0.14, 0.14, 0.03);
+    } else if (attackType === 'club') {
+      this._tone('sawtooth', 165, 62, 0.16, 0.22);
+      this._tone('triangle', 220, 82, 0.14, 0.18, 0.02);
+    }
+  }
+}
+
+// --- input.js ---
+class InputManager {
+  constructor() {
+    this.keys = new Set();
+    this.justPressed = new Set();
+    this.justReleased = new Set();
+    this._onKeyDown = this._onKeyDown.bind(this);
+    this._onKeyUp = this._onKeyUp.bind(this);
+    this._onBlur = this._onBlur.bind(this);
+  }
+
+  attach() {
+    window.addEventListener('keydown', this._onKeyDown, { passive: false });
+    window.addEventListener('keyup', this._onKeyUp);
+    window.addEventListener('blur', this._onBlur);
+  }
+
+  detach() {
+    window.removeEventListener('keydown', this._onKeyDown);
+    window.removeEventListener('keyup', this._onKeyUp);
+    window.removeEventListener('blur', this._onBlur);
+  }
+
+  _onKeyDown(e) {
+    const code = e.code;
+    if (
+      code === 'ArrowLeft' ||
+      code === 'ArrowRight' ||
+      code === 'ArrowUp' ||
+      code === 'ArrowDown' ||
+      code === 'Space'
+    ) {
+      e.preventDefault();
+    }
+    if (!this.keys.has(code)) {
+      this.justPressed.add(code);
+    }
+    this.keys.add(code);
+  }
+
+  _onKeyUp(e) {
+    const code = e.code;
+    if (this.keys.has(code)) {
+      this.justReleased.add(code);
+    }
+    this.keys.delete(code);
+  }
+
+  _onBlur() {
+    this.keys.clear();
+    this.justPressed.clear();
+    this.justReleased.clear();
+  }
+
+  endFrame() {
+    this.justPressed.clear();
+    this.justReleased.clear();
+  }
+
+  isDown(codes) {
+    for (let i = 0; i < codes.length; i++) {
+      if (this.keys.has(codes[i])) return true;
+    }
+    return false;
+  }
+
+  wasPressed(codes) {
+    for (let i = 0; i < codes.length; i++) {
+      if (this.justPressed.has(codes[i])) return true;
+    }
+    return false;
+  }
+
+  wasReleased(codes) {
+    for (let i = 0; i < codes.length; i++) {
+      if (this.justReleased.has(codes[i])) return true;
+    }
+    return false;
+  }
+
+  get left() {
+    return this.isDown(['ArrowLeft', 'KeyA']);
+  }
+
+  get right() {
+    return this.isDown(['ArrowRight', 'KeyD']);
+  }
+
+  get jumpHeld() {
+    return this.isDown(['Space', 'ArrowUp', 'KeyW']);
+  }
+
+  get jumpPressed() {
+    return this.wasPressed(['Space', 'ArrowUp', 'KeyW']);
+  }
+
+  get jumpReleased() {
+    return this.wasReleased(['Space', 'ArrowUp', 'KeyW']);
+  }
+
+  get pausePressed() {
+    return this.wasPressed(['Escape', 'KeyP']);
+  }
+
+  get restartPressed() {
+    return this.wasPressed(['KeyR']);
+  }
+
+  get mutePressed() {
+    return this.wasPressed(['KeyM']);
+  }
+
+  get attackPressed() {
+    return this.wasPressed(['KeyX', 'KeyJ', 'KeyF', 'ShiftLeft', 'ShiftRight']);
+  }
+
+  get confirmPressed() {
+    return this.wasPressed(['Enter', 'Space']);
+  }
+}
+
+// --- particles.js ---
+class ParticleSystem {
+  constructor() {
+    this.particles = [];
+    this.floatingTexts = [];
+  }
+
+  clear() {
+    this.particles.length = 0;
+    this.floatingTexts.length = 0;
+  }
+
+  spawnBurst(x, y, options = {}) {
+    const {
+      count = 12,
+      colors = ['#7ef9ff', '#ffffff', '#ffd86b'],
+      minSpeed = 40,
+      maxSpeed = 190,
+      minSize = 2.5,
+      maxSize = 5.5,
+      life = 0.55,
+      gravity = 240,
+      shape = 'circle',
+      spread = Math.PI * 2,
+      baseAngle = 0,
+    } = options;
+
+    for (let i = 0; i < count; i++) {
+      const angle = baseAngle + (Math.random() - 0.5) * spread;
+      const speed = minSpeed + Math.random() * (maxSpeed - minSpeed);
+      this.particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        size: minSize + Math.random() * (maxSize - minSize),
+        color: colors[i % colors.length],
+        life: life * (0.7 + Math.random() * 0.5),
+        maxLife: life,
+        gravity,
+        shape,
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 9,
+      });
+    }
+  }
+
+  spawnDust(x, y, count = 6) {
+    this.spawnBurst(x, y, {
+      count,
+      colors: ['rgba(235, 250, 235, 0.85)', 'rgba(186, 224, 194, 0.75)'],
+      minSpeed: 22,
+      maxSpeed: 88,
+      minSize: 3,
+      maxSize: 6.5,
+      life: 0.36,
+      gravity: -35,
+      spread: Math.PI * 0.9,
+      baseAngle: -Math.PI * 0.5,
+    });
+  }
+
+  spawnFloatingText(x, y, text, color = '#fff4a3') {
+    this.floatingTexts.push({
+      x,
+      y,
+      vy: -48,
+      text,
+      color,
+      life: 1.15,
+      maxLife: 1.15,
+    });
+  }
+
+  update(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        this.particles.splice(i, 1);
+        continue;
+      }
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rotation += p.rotSpeed * dt;
+    }
+
+    for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+      const t = this.floatingTexts[i];
+      t.life -= dt;
+      if (t.life <= 0) {
+        this.floatingTexts.splice(i, 1);
+        continue;
+      }
+      t.y += t.vy * dt;
+      t.vy *= 0.96;
+    }
+  }
+
+  render(ctx) {
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      const alpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rotation);
+      ctx.fillStyle = p.color;
+      const s = p.size * (0.45 + 0.55 * alpha);
+      if (p.shape === 'diamond') {
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 1.3);
+        ctx.lineTo(s * 0.9, 0);
+        ctx.lineTo(0, s * 1.3);
+        ctx.lineTo(-s * 0.9, 0);
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.shape === 'star') {
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const a = (k * Math.PI) / 2;
+          ctx.lineTo(Math.cos(a) * s * 1.5, Math.sin(a) * s * 1.5);
+          ctx.lineTo(Math.cos(a + Math.PI / 4) * s * 0.5, Math.sin(a + Math.PI / 4) * s * 0.5);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    for (let i = 0; i < this.floatingTexts.length; i++) {
+      const t = this.floatingTexts[i];
+      const alpha = Math.max(0, Math.min(1, t.life / (t.maxLife * 0.45)));
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '700 16px "Avenir Next", "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = 'rgba(10, 18, 28, 0.85)';
+      ctx.strokeText(t.text, t.x, t.y);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, t.x, t.y);
+      ctx.restore();
+    }
+  }
+}
+
+// --- levels.js ---
+const LEVEL_THEMES = {
+  // --- WORLD 1: CRYSTAL FOREST ---
+  glade: {
+    name: 'Sunlit Glade',
+    biome: 'forest',
+    skyTop: '#38a7e8',
+    skyMid: '#7ed8f5',
+    skyBottom: '#d8f6d0',
+    sunColor: '#fff6b8',
+    sunGlow: 'rgba(255, 240, 160, 0.35)',
+    mountainFar: '#62a9b5',
+    mountainNear: '#3c8c82',
+    pineFar: '#267360',
+    pineNear: '#195a46',
+    groundTop: '#3ec765',
+    groundEdge: '#72ef87',
+    groundBody: '#5a3d2b',
+    groundDark: '#3f281c',
+    platformTop: '#56d672',
+    platformBody: '#6c4932',
+    moteColor: 'rgba(255, 248, 175, 0.78)',
+    portalPrimary: '#4ef5d6',
+    portalSecondary: '#ffe875',
+    audioTheme: 0,
+  },
+  canopy: {
+    name: 'Whispering Canopy',
+    biome: 'forest',
+    skyTop: '#0d3145',
+    skyMid: '#1c5d6e',
+    skyBottom: '#e59a54',
+    sunColor: '#ffd485',
+    sunGlow: 'rgba(255, 178, 92, 0.32)',
+    mountainFar: '#1b4757',
+    mountainNear: '#133a47',
+    pineFar: '#0f363c',
+    pineNear: '#0a262b',
+    groundTop: '#2ea889',
+    groundEdge: '#65e0b8',
+    groundBody: '#40312d',
+    groundDark: '#291e1c',
+    platformTop: '#d98f46',
+    platformBody: '#5c3824',
+    moteColor: 'rgba(130, 255, 224, 0.75)',
+    portalPrimary: '#ffba52',
+    portalSecondary: '#5ef2d6',
+    audioTheme: 1,
+  },
+  shrine: {
+    name: 'Ancient Shrine',
+    biome: 'forest',
+    skyTop: '#120b2e',
+    skyMid: '#2a1859',
+    skyBottom: '#4a247a',
+    sunColor: '#c9f7ff',
+    sunGlow: 'rgba(110, 232, 255, 0.28)',
+    mountainFar: '#23164a',
+    mountainNear: '#1a113b',
+    pineFar: '#161136',
+    pineNear: '#0f0c29',
+    groundTop: '#45d9e8',
+    groundEdge: '#9bf7ff',
+    groundBody: '#352a54',
+    groundDark: '#211938',
+    platformTop: '#9c6bff',
+    platformBody: '#3f2b68',
+    moteColor: 'rgba(120, 240, 255, 0.82)',
+    portalPrimary: '#6df6ff',
+    portalSecondary: '#d87dff',
+    audioTheme: 2,
+  },
+
+  // --- WORLD 2: SKY CLOUDS ---
+  cloudDay: {
+    name: 'Nimbus Drift',
+    biome: 'clouds',
+    skyTop: '#228be6',
+    skyMid: '#6bc5f8',
+    skyBottom: '#dff5ff',
+    sunColor: '#fffbe0',
+    sunGlow: 'rgba(255, 250, 200, 0.42)',
+    mountainFar: 'rgba(255, 255, 255, 0.45)',
+    mountainNear: 'rgba(235, 248, 255, 0.65)',
+    pineFar: '#cceaff',
+    pineNear: '#b2dfff',
+    groundTop: '#ffffff',
+    groundEdge: '#e6f7ff',
+    groundBody: '#d9eefc',
+    groundDark: '#a9cfe8',
+    platformTop: '#fff9e6',
+    platformBody: '#cce7ff',
+    moteColor: 'rgba(255, 255, 255, 0.85)',
+    portalPrimary: '#66e8ff',
+    portalSecondary: '#ffe066',
+    audioTheme: 0,
+  },
+  cloudSunset: {
+    name: 'Golden Horizon',
+    biome: 'clouds',
+    skyTop: '#3c2a6e',
+    skyMid: '#c85a72',
+    skyBottom: '#ffbe76',
+    sunColor: '#fff0a6',
+    sunGlow: 'rgba(255, 190, 100, 0.42)',
+    mountainFar: 'rgba(255, 195, 165, 0.35)',
+    mountainNear: 'rgba(255, 165, 140, 0.5)',
+    pineFar: '#f2a68d',
+    pineNear: '#d97a7e',
+    groundTop: '#fff1e6',
+    groundEdge: '#ffd8b8',
+    groundBody: '#f5c6b8',
+    groundDark: '#c9888c',
+    platformTop: '#ffe3a3',
+    platformBody: '#e8a298',
+    moteColor: 'rgba(255, 232, 168, 0.82)',
+    portalPrimary: '#ffd166',
+    portalSecondary: '#ff7597',
+    audioTheme: 1,
+  },
+  cloudStorm: {
+    name: 'Storm Spire',
+    biome: 'clouds',
+    skyTop: '#161f38',
+    skyMid: '#2d3f66',
+    skyBottom: '#5a6d96',
+    sunColor: '#d9f2ff',
+    sunGlow: 'rgba(130, 215, 255, 0.35)',
+    mountainFar: 'rgba(120, 145, 188, 0.3)',
+    mountainNear: 'rgba(85, 108, 148, 0.45)',
+    pineFar: '#405275',
+    pineNear: '#2b3957',
+    groundTop: '#d7e4f7',
+    groundEdge: '#9be7ff',
+    groundBody: '#8a9ec2',
+    groundDark: '#526487',
+    platformTop: '#a3ebff',
+    platformBody: '#5d739e',
+    moteColor: 'rgba(165, 235, 255, 0.85)',
+    portalPrimary: '#72f2ff',
+    portalSecondary: '#b68cff',
+    audioTheme: 2,
+  },
+
+  // --- WORLD 3: MOLTEN UNDERGROUND ---
+  cavernEmber: {
+    name: 'Ember Caverns',
+    biome: 'underground',
+    skyTop: '#14080a',
+    skyMid: '#2c1114',
+    skyBottom: '#632018',
+    sunColor: '#ff7b3a',
+    sunGlow: 'rgba(255, 100, 40, 0.35)',
+    mountainFar: '#260d10',
+    mountainNear: '#3a1414',
+    pineFar: '#1f0b0d',
+    pineNear: '#170709',
+    groundTop: '#c4452b',
+    groundEdge: '#ff8a4c',
+    groundBody: '#3d2224',
+    groundDark: '#211012',
+    platformTop: '#e05a2b',
+    platformBody: '#4a2520',
+    moteColor: 'rgba(255, 165, 65, 0.88)',
+    portalPrimary: '#ff9442',
+    portalSecondary: '#ffe066',
+    audioTheme: 1,
+  },
+  cavernMagma: {
+    name: 'Magma Forge',
+    biome: 'underground',
+    skyTop: '#190609',
+    skyMid: '#3d1012',
+    skyBottom: '#8f2914',
+    sunColor: '#ff9e3d',
+    sunGlow: 'rgba(255, 120, 30, 0.4)',
+    mountainFar: '#2d0b0d',
+    mountainNear: '#471512',
+    pineFar: '#24080a',
+    pineNear: '#190507',
+    groundTop: '#e85d26',
+    groundEdge: '#ffbe55',
+    groundBody: '#381d22',
+    groundDark: '#1c0c10',
+    platformTop: '#ff7d33',
+    platformBody: '#4d1f1d',
+    moteColor: 'rgba(255, 198, 70, 0.9)',
+    portalPrimary: '#ff6e42',
+    portalSecondary: '#ffd95e',
+    audioTheme: 2,
+  },
+  cavernCore: {
+    name: 'Inferno Core',
+    biome: 'underground',
+    skyTop: '#1c0408',
+    skyMid: '#4f1014',
+    skyBottom: '#b83214',
+    sunColor: '#ffd166',
+    sunGlow: 'rgba(255, 145, 45, 0.48)',
+    mountainFar: '#360a0d',
+    mountainNear: '#591412',
+    pineFar: '#290709',
+    pineNear: '#1c0406',
+    groundTop: '#ff6b2b',
+    groundEdge: '#ffe073',
+    groundBody: '#30171f',
+    groundDark: '#17080d',
+    platformTop: '#ff9638',
+    platformBody: '#4a1b1b',
+    moteColor: 'rgba(255, 224, 92, 0.92)',
+    portalPrimary: '#ffe169',
+    portalSecondary: '#ff5c42',
+    audioTheme: 2,
+  },
+
+  // --- WORLD 4: FROZEN FRONTIER ---
+  iceGlade: {
+    name: 'Frostbound Glade',
+    biome: 'frozen',
+    skyTop: '#13315c',
+    skyMid: '#326fa8',
+    skyBottom: '#b8e8ff',
+    sunColor: '#f0fbff',
+    sunGlow: 'rgba(180, 240, 255, 0.38)',
+    mountainFar: '#6ea4c9',
+    mountainNear: '#4a83ad',
+    pineFar: '#2d6287',
+    pineNear: '#1f4969',
+    groundTop: '#eef9ff',
+    groundEdge: '#ffffff',
+    groundBody: '#5e96ba',
+    groundDark: '#366487',
+    platformTop: '#d4f4ff',
+    platformBody: '#4d87b0',
+    moteColor: 'rgba(255, 255, 255, 0.92)',
+    portalPrimary: '#7df6ff',
+    portalSecondary: '#a8ffdb',
+    audioTheme: 0,
+  },
+  icePeaks: {
+    name: 'Glacier Peaks',
+    biome: 'frozen',
+    skyTop: '#0b1d40',
+    skyMid: '#1c4d7a',
+    skyBottom: '#78d2f0',
+    sunColor: '#dffaff',
+    sunGlow: 'rgba(130, 235, 255, 0.36)',
+    mountainFar: '#3a729e',
+    mountainNear: '#275780',
+    pineFar: '#1b4263',
+    pineNear: '#122f4a',
+    groundTop: '#e3f8ff',
+    groundEdge: '#a8f2ff',
+    groundBody: '#427ea8',
+    groundDark: '#265278',
+    platformTop: '#9beeff',
+    platformBody: '#356d96',
+    moteColor: 'rgba(235, 250, 255, 0.92)',
+    portalPrimary: '#5ef2ff',
+    portalSecondary: '#c79eff',
+    audioTheme: 1,
+  },
+  iceCitadel: {
+    name: 'Aurora Citadel',
+    biome: 'frozen',
+    skyTop: '#07122b',
+    skyMid: '#12395c',
+    skyBottom: '#2d828c',
+    sunColor: '#d9ffff',
+    sunGlow: 'rgba(110, 255, 225, 0.38)',
+    mountainFar: '#1f5475',
+    mountainNear: '#153e5c',
+    pineFar: '#10304a',
+    pineNear: '#0a2036',
+    groundTop: '#d8faff',
+    groundEdge: '#7affea',
+    groundBody: '#34698f',
+    groundDark: '#1b3e5c',
+    platformTop: '#7ef9ff',
+    platformBody: '#2a587a',
+    moteColor: 'rgba(215, 255, 250, 0.94)',
+    portalPrimary: '#7affea',
+    portalSecondary: '#a882ff',
+    audioTheme: 2,
+  },
+};
+const LEVELS = [
+  // =========================================================================
+  // WORLD 1: CRYSTAL FOREST (Levels 1–3)
+  // =========================================================================
+  {
+    id: 'level-1',
+    index: 0,
+    world: 'Crystal Forest',
+    title: 'Level 1 — Sunlit Glade',
+    subtitle: 'Emerald meadows & hidden mossy hollows',
+    theme: 'glade',
+    width: 3200,
+    height: 720,
+    spawn: { x: 80, y: 520 },
+    portal: { x: 3090, y: 450 },
+    checkpoint: null,
+    solids: [
+      { x: 0, y: 580, w: 520, h: 160 },
+      { x: 590, y: 520, w: 170, h: 220 },
+      { x: 850, y: 520, w: 390, h: 220 },
+      { x: 1320, y: 440, w: 230, h: 36 },
+      { x: 1240, y: 600, w: 280, h: 140 },
+      { x: 1520, y: 530, w: 110, h: 210 },
+      { x: 1970, y: 460, w: 390, h: 280 },
+      { x: 2080, y: 365, w: 160, h: 28 },
+      { x: 2470, y: 500, w: 130, h: 240 },
+      { x: 2700, y: 450, w: 140, h: 290 },
+      { x: 2940, y: 450, w: 260, h: 290 },
+    ],
+    movingPlatforms: [
+      { baseX: 1720, baseY: 465, w: 120, h: 24, rangeX: 85, rangeY: 0, speed: 1.35, phase: 0 },
+    ],
+    enemies: [
+      { type: 'slime', x: 960, y: 492, minX: 880, maxX: 1210, speed: 78 },
+      { type: 'slime', x: 2100, y: 432, minX: 2000, maxX: 2330, speed: 88 },
+    ],
+    thorns: [],
+    secrets: [
+      { x: 1240, y: 476, w: 140, h: 124, label: 'Mossy Alcove' },
+    ],
+    coins: [
+      { x: 240, y: 535 }, { x: 310, y: 535 }, { x: 380, y: 535 },
+      { x: 555, y: 480 }, { x: 645, y: 475 }, { x: 705, y: 475 },
+      { x: 960, y: 455 }, { x: 1030, y: 430 }, { x: 1100, y: 455 },
+      { x: 1380, y: 395 }, { x: 1445, y: 395 }, { x: 1500, y: 395 },
+      { x: 1740, y: 405 }, { x: 1815, y: 405 },
+      { x: 2120, y: 320 }, { x: 2160, y: 310 }, { x: 2200, y: 320 },
+      { x: 2535, y: 450 }, { x: 2770, y: 400 }, { x: 2990, y: 405 },
+    ],
+    gems: [
+      { x: 1385, y: 555, name: 'Emerald Relic', color: '#47ff9c' },
+    ],
+  },
+
+  {
+    id: 'level-2',
+    index: 1,
+    world: 'Crystal Forest',
+    title: 'Level 2 — Whispering Canopy',
+    subtitle: 'Twilight boughs, hovering wisps & skyward paths',
+    theme: 'canopy',
+    width: 3800,
+    height: 840,
+    spawn: { x: 80, y: 620 },
+    portal: { x: 3680, y: 420 },
+    checkpoint: { x: 1950, y: 440 },
+    solids: [
+      { x: 0, y: 680, w: 400, h: 180 },
+      { x: 490, y: 610, w: 160, h: 32 },
+      { x: 740, y: 540, w: 180, h: 32 },
+      { x: 960, y: 650, w: 280, h: 210 },
+      { x: 1020, y: 520, w: 160, h: 28 },
+      { x: 810, y: 445, w: 130, h: 26 },
+      { x: 1030, y: 375, w: 140, h: 26 },
+      { x: 1255, y: 325, w: 180, h: 28 },
+      { x: 1800, y: 440, w: 320, h: 420 },
+      { x: 2230, y: 480, w: 360, h: 380 },
+      { x: 2940, y: 480, w: 310, h: 36 },
+      { x: 2890, y: 620, w: 370, h: 240 },
+      { x: 3260, y: 540, w: 110, h: 320 },
+      { x: 3360, y: 455, w: 120, h: 30 },
+      { x: 3560, y: 420, w: 240, h: 440 },
+    ],
+    movingPlatforms: [
+      { baseX: 1375, baseY: 535, w: 115, h: 24, rangeX: 85, rangeY: 0, speed: 1.65, phase: 0 },
+      { baseX: 1615, baseY: 500, w: 115, h: 24, rangeX: 0, rangeY: 75, speed: 1.55, phase: 1.1 },
+      { baseX: 2710, baseY: 485, w: 115, h: 24, rangeX: 65, rangeY: 36, speed: 1.65, phase: 0.4, yFreqMult: 2 },
+    ],
+    enemies: [
+      { type: 'wisp', baseX: 1100, baseY: 455, rangeX: 75, rangeY: 20, speed: 1.8, phase: 0 },
+      { type: 'slime', x: 2290, y: 452, minX: 2245, maxX: 2370, speed: 85 },
+      { type: 'slime', x: 2480, y: 452, minX: 2465, maxX: 2575, speed: 92 },
+      { type: 'wisp', baseX: 2740, baseY: 395, rangeX: 85, rangeY: 24, speed: 2.0, phase: 1.5 },
+      { type: 'slime', x: 3060, y: 452, minX: 2960, maxX: 3230, speed: 98 },
+    ],
+    thorns: [
+      { x: 990, y: 632, w: 220, h: 18 },
+      { x: 2380, y: 462, w: 75, h: 18 },
+    ],
+    secrets: [
+      { x: 2940, y: 516, w: 120, h: 104, label: 'Root Sanctuary' },
+    ],
+    coins: [
+      { x: 230, y: 635 }, { x: 300, y: 635 },
+      { x: 540, y: 565 }, { x: 600, y: 565 },
+      { x: 795, y: 495 }, { x: 860, y: 495 },
+      { x: 1065, y: 475 }, { x: 1135, y: 475 },
+      { x: 875, y: 400 }, { x: 1100, y: 330 }, { x: 1300, y: 280 },
+      { x: 1390, y: 475 }, { x: 1455, y: 475 },
+      { x: 1670, y: 405 }, { x: 1670, y: 465 },
+      { x: 1870, y: 395 }, { x: 2030, y: 395 },
+      { x: 2310, y: 415 }, { x: 2418, y: 395 }, { x: 2520, y: 415 },
+      { x: 2730, y: 425 }, { x: 2805, y: 425 },
+      { x: 3020, y: 575 }, { x: 3180, y: 575 },
+      { x: 3420, y: 405 }, { x: 3600, y: 375 },
+    ],
+    gems: [
+      { x: 1375, y: 275, name: 'Canopy Star Relic', color: '#ffd95e' },
+      { x: 3100, y: 570, name: 'Amber Heart Gem', color: '#ff964f' },
+    ],
+  },
+
+  {
+    id: 'level-3',
+    index: 2,
+    world: 'Crystal Forest',
+    title: 'Level 3 — Ancient Shrine',
+    subtitle: 'Bioluminescent ruins & the portal to the skies',
+    theme: 'shrine',
+    width: 4300,
+    height: 860,
+    spawn: { x: 80, y: 640 },
+    portal: { x: 4185, y: 450 },
+    checkpoint: { x: 2245, y: 440 },
+    solids: [
+      { x: 0, y: 700, w: 380, h: 180 },
+      { x: 470, y: 630, w: 130, h: 250 },
+      { x: 700, y: 560, w: 150, h: 320 },
+      { x: 1210, y: 560, w: 380, h: 320 },
+      { x: 1380, y: 430, w: 210, h: 36 },
+      { x: 2110, y: 440, w: 310, h: 440 },
+      { x: 2290, y: 345, w: 110, h: 26 },
+      { x: 2495, y: 275, w: 120, h: 26 },
+      { x: 2715, y: 245, w: 150, h: 28 },
+      { x: 2520, y: 520, w: 560, h: 360 },
+      { x: 3730, y: 460, w: 230, h: 36 },
+      { x: 3700, y: 605, w: 270, h: 275 },
+      { x: 3960, y: 525, w: 95, h: 355 },
+      { x: 4040, y: 450, w: 260, h: 430 },
+    ],
+    movingPlatforms: [
+      { baseX: 985, baseY: 560, w: 105, h: 24, rangeX: 85, rangeY: 0, speed: 2.0, phase: 0 },
+      { baseX: 1685, baseY: 505, w: 105, h: 24, rangeX: 0, rangeY: 80, speed: 1.9, phase: 0.7 },
+      { baseX: 1915, baseY: 445, w: 105, h: 24, rangeX: 75, rangeY: 0, speed: 2.05, phase: 1.6 },
+      { baseX: 3225, baseY: 500, w: 105, h: 24, rangeX: 80, rangeY: 0, speed: 2.1, phase: 0.2 },
+      { baseX: 3505, baseY: 465, w: 105, h: 24, rangeX: 65, rangeY: 42, speed: 1.95, phase: 1.4, yFreqMult: 2 },
+    ],
+    enemies: [
+      { type: 'wisp', baseX: 1020, baseY: 465, rangeX: 70, rangeY: 22, speed: 2.1, phase: 0.3 },
+      { type: 'slime', x: 1260, y: 532, minX: 1220, maxX: 1370, speed: 96 },
+      { type: 'wisp', baseX: 2560, baseY: 215, rangeX: 75, rangeY: 18, speed: 2.2, phase: 0.8 },
+      { type: 'slime', x: 2600, y: 492, minX: 2535, maxX: 2740, speed: 110 },
+      { type: 'slime', x: 2910, y: 492, minX: 2840, maxX: 3060, speed: 115 },
+      { type: 'wisp', baseX: 2800, baseY: 425, rangeX: 95, rangeY: 24, speed: 2.15, phase: 2.1 },
+      { type: 'wisp', baseX: 3390, baseY: 395, rangeX: 80, rangeY: 24, speed: 2.25, phase: 0.5 },
+    ],
+    thorns: [
+      { x: 2750, y: 502, w: 80, h: 18 },
+      { x: 1215, y: 542, w: 48, h: 18 },
+    ],
+    secrets: [
+      { x: 1380, y: 466, w: 110, h: 94, label: 'Rune Sanctum' },
+      { x: 3730, y: 496, w: 115, h: 109, label: 'Under-Altar Vault' },
+    ],
+    coins: [
+      { x: 210, y: 655 }, { x: 280, y: 655 },
+      { x: 535, y: 585 }, { x: 775, y: 515 },
+      { x: 985, y: 500 }, { x: 1055, y: 500 },
+      { x: 1435, y: 385 }, { x: 1505, y: 385 },
+      { x: 1735, y: 405 }, { x: 1735, y: 470 },
+      { x: 1920, y: 385 }, { x: 1985, y: 385 },
+      { x: 2180, y: 395 }, { x: 2320, y: 395 },
+      { x: 2345, y: 300 }, { x: 2555, y: 230 }, { x: 2750, y: 200 },
+      { x: 2600, y: 455 }, { x: 2670, y: 455 },
+      { x: 2790, y: 435 },
+      { x: 2910, y: 455 }, { x: 2985, y: 455 },
+      { x: 3220, y: 440 }, { x: 3290, y: 440 },
+      { x: 3500, y: 395 }, { x: 3570, y: 395 },
+      { x: 3800, y: 415 }, { x: 3880, y: 415 },
+      { x: 3820, y: 560 }, { x: 4090, y: 405 },
+    ],
+    gems: [
+      { x: 1510, y: 515, name: 'Violet Rune Relic', color: '#d47dff' },
+      { x: 2815, y: 195, name: 'Celestial Star', color: '#6df6ff' },
+      { x: 3895, y: 560, name: 'Ancient Crown Gem', color: '#ff70c8' },
+    ],
+  },
+
+  // =========================================================================
+  // WORLD 2: SKY CLOUDS (Levels 4–6)
+  // =========================================================================
+  {
+    id: 'level-4',
+    index: 3,
+    world: 'Sky Clouds',
+    title: 'Level 4 — Nimbus Drift',
+    subtitle: 'Leap across sunlit cumulus clouds & sky birds',
+    theme: 'cloudDay',
+    width: 3500,
+    height: 780,
+    spawn: { x: 80, y: 520 },
+    portal: { x: 3360, y: 420 },
+    checkpoint: { x: 1760, y: 470 },
+    solids: [
+      { x: 0, y: 580, w: 360, h: 48 },
+      { x: 460, y: 530, w: 200, h: 44 },
+      { x: 760, y: 480, w: 240, h: 44 },
+      { x: 1100, y: 520, w: 260, h: 44 },
+      // High sunlit cloud perch (hidden gem #1)
+      { x: 880, y: 385, w: 140, h: 36 },
+      { x: 1110, y: 310, w: 170, h: 38 },
+      // Checkpoint cloud island
+      { x: 1650, y: 470, w: 260, h: 48 },
+      // Mid-sky cloud chain
+      { x: 2020, y: 510, w: 240, h: 44 },
+      { x: 2360, y: 455, w: 200, h: 44 },
+      { x: 2940, y: 450, w: 200, h: 44 },
+      // Portal cloud
+      { x: 3220, y: 420, w: 260, h: 50 },
+    ],
+    movingPlatforms: [
+      { baseX: 1455, baseY: 495, w: 120, h: 32, rangeX: 70, rangeY: 0, speed: 1.5, phase: 0 },
+      { baseX: 2690, baseY: 455, w: 125, h: 32, rangeX: 85, rangeY: 28, speed: 1.6, phase: 0.8 },
+    ],
+    enemies: [
+      { type: 'owl', x: 810, y: 448, minX: 775, maxX: 985, speed: 86 },
+      { type: 'bird', baseX: 1240, baseY: 430, rangeX: 95, rangeY: 26, speed: 1.85, phase: 0 },
+      { type: 'owl', x: 2080, y: 478, minX: 2035, maxX: 2245, speed: 94 },
+      { type: 'bird', baseX: 2480, baseY: 375, rangeX: 90, rangeY: 28, speed: 2.0, phase: 1.2 },
+      { type: 'bird', baseX: 3030, baseY: 370, rangeX: 80, rangeY: 22, speed: 1.9, phase: 2.1 },
+    ],
+    thorns: [],
+    secrets: [],
+    coins: [
+      { x: 210, y: 535 }, { x: 280, y: 535 },
+      { x: 525, y: 485 }, { x: 595, y: 485 },
+      { x: 840, y: 435 }, { x: 915, y: 435 },
+      { x: 950, y: 340 }, { x: 1150, y: 265 },
+      { x: 1190, y: 475 }, { x: 1270, y: 475 },
+      { x: 1475, y: 435 }, { x: 1545, y: 435 },
+      { x: 1715, y: 425 }, { x: 1830, y: 425 },
+      { x: 2100, y: 460 }, { x: 2180, y: 460 },
+      { x: 2430, y: 405 }, { x: 2500, y: 405 },
+      { x: 2720, y: 390 }, { x: 2790, y: 390 },
+      { x: 3020, y: 405 }, { x: 3280, y: 375 },
+    ],
+    gems: [
+      { x: 1225, y: 260, name: 'Sky Feather Relic', color: '#7ef9ff' },
+    ],
+  },
+
+  {
+    id: 'level-5',
+    index: 4,
+    world: 'Sky Clouds',
+    title: 'Level 5 — Golden Horizon',
+    subtitle: 'Sunset updraft clouds & swooping sky hawks',
+    theme: 'cloudSunset',
+    width: 3900,
+    height: 840,
+    spawn: { x: 80, y: 590 },
+    portal: { x: 3760, y: 390 },
+    checkpoint: { x: 1960, y: 450 },
+    solids: [
+      { x: 0, y: 650, w: 340, h: 48 },
+      { x: 450, y: 590, w: 180, h: 44 },
+      { x: 740, y: 530, w: 220, h: 44 },
+      // Upper sunset cloud route (#1)
+      { x: 810, y: 435, w: 130, h: 36 },
+      { x: 1030, y: 360, w: 150, h: 36 },
+      { x: 1270, y: 300, w: 180, h: 38 },
+      // Checkpoint cloud
+      { x: 1840, y: 450, w: 260, h: 48 },
+      // Twin clouds with sky owls
+      { x: 2210, y: 490, w: 240, h: 44 },
+      { x: 2560, y: 430, w: 220, h: 44 },
+      // Hidden lower cloud bank (#2)
+      { x: 2950, y: 585, w: 240, h: 44 },
+      { x: 3260, y: 505, w: 140, h: 40 },
+      // Upper main cloud above hidden bank
+      { x: 3000, y: 445, w: 220, h: 40 },
+      // Portal cloud
+      { x: 3620, y: 390, w: 260, h: 50 },
+    ],
+    movingPlatforms: [
+      { baseX: 1120, baseY: 530, w: 115, h: 32, rangeX: 85, rangeY: 0, speed: 1.75, phase: 0 },
+      { baseX: 1390, baseY: 505, w: 115, h: 32, rangeX: 0, rangeY: 75, speed: 1.65, phase: 0.9 },
+      { baseX: 1625, baseY: 465, w: 115, h: 32, rangeX: 70, rangeY: 0, speed: 1.7, phase: 1.7 },
+      { baseX: 2835, baseY: 455, w: 110, h: 32, rangeX: 55, rangeY: 35, speed: 1.75, phase: 0.3 },
+      { baseX: 3420, baseY: 425, w: 115, h: 32, rangeX: 70, rangeY: 32, speed: 1.85, phase: 1.2 },
+    ],
+    enemies: [
+      { type: 'owl', x: 780, y: 498, minX: 755, maxX: 945, speed: 92 },
+      { type: 'bird', baseX: 1180, baseY: 445, rangeX: 95, rangeY: 26, speed: 2.0, phase: 0.4 },
+      { type: 'bird', baseX: 1640, baseY: 385, rangeX: 85, rangeY: 24, speed: 2.1, phase: 1.5 },
+      { type: 'owl', x: 2260, y: 458, minX: 2225, maxX: 2435, speed: 102 },
+      { type: 'owl', x: 2610, y: 398, minX: 2575, maxX: 2765, speed: 104 },
+      { type: 'bird', baseX: 3110, baseY: 365, rangeX: 100, rangeY: 26, speed: 2.15, phase: 0.9 },
+    ],
+    thorns: [],
+    secrets: [
+      { x: 2950, y: 485, w: 120, h: 100, label: 'Cloud Veil' },
+    ],
+    coins: [
+      { x: 190, y: 605 }, { x: 260, y: 605 },
+      { x: 515, y: 545 }, { x: 580, y: 545 },
+      { x: 825, y: 485 }, { x: 895, y: 485 },
+      { x: 875, y: 390 }, { x: 1105, y: 315 }, { x: 1320, y: 255 },
+      { x: 1150, y: 470 }, { x: 1445, y: 410 }, { x: 1680, y: 405 },
+      { x: 1900, y: 405 }, { x: 2030, y: 405 },
+      { x: 2295, y: 440 }, { x: 2375, y: 440 },
+      { x: 2635, y: 380 }, { x: 2710, y: 380 },
+      { x: 3060, y: 400 }, { x: 3145, y: 400 },
+      { x: 3030, y: 540 }, { x: 3130, y: 540 },
+      { x: 3470, y: 365 }, { x: 3690, y: 345 },
+    ],
+    gems: [
+      { x: 1390, y: 250, name: 'Sunbeam Crest', color: '#ffd95e' },
+      { x: 3110, y: 535, name: 'Sunset Opal', color: '#ff87ab' },
+    ],
+  },
+
+  {
+    id: 'level-6',
+    index: 5,
+    world: 'Sky Clouds',
+    title: 'Level 6 — Storm Spire',
+    subtitle: 'Thunderheads, swift drafts & the descent below',
+    theme: 'cloudStorm',
+    width: 4200,
+    height: 860,
+    spawn: { x: 80, y: 610 },
+    portal: { x: 4065, y: 410 },
+    checkpoint: { x: 2145, y: 440 },
+    solids: [
+      { x: 0, y: 670, w: 330, h: 48 },
+      { x: 440, y: 600, w: 170, h: 44 },
+      { x: 720, y: 530, w: 200, h: 44 },
+      { x: 1360, y: 510, w: 260, h: 44 },
+      // Checkpoint storm cloud
+      { x: 2030, y: 440, w: 260, h: 48 },
+      // High lightning spire (#1)
+      { x: 2180, y: 345, w: 120, h: 34 },
+      { x: 2390, y: 270, w: 130, h: 34 },
+      { x: 2610, y: 230, w: 170, h: 38 },
+      // Lower storm deck
+      { x: 2420, y: 500, w: 340, h: 46 },
+      { x: 3180, y: 470, w: 240, h: 44 },
+      // Hidden storm pocket (#2)
+      { x: 3200, y: 605, w: 220, h: 42 },
+      { x: 3470, y: 525, w: 120, h: 38 },
+      // Final cloud portal
+      { x: 3920, y: 410, w: 260, h: 50 },
+    ],
+    movingPlatforms: [
+      { baseX: 1055, baseY: 530, w: 110, h: 32, rangeX: 85, rangeY: 0, speed: 2.0, phase: 0 },
+      { baseX: 1755, baseY: 485, w: 110, h: 32, rangeX: 65, rangeY: 60, speed: 1.95, phase: 0.8 },
+      { baseX: 2910, baseY: 495, w: 110, h: 32, rangeX: 85, rangeY: 0, speed: 2.15, phase: 0.2 },
+      { baseX: 3685, baseY: 455, w: 110, h: 32, rangeX: 80, rangeY: 40, speed: 2.05, phase: 1.3 },
+    ],
+    enemies: [
+      { type: 'owl', x: 760, y: 498, minX: 735, maxX: 905, speed: 100 },
+      { type: 'bird', baseX: 1120, baseY: 440, rangeX: 95, rangeY: 26, speed: 2.15, phase: 0 },
+      { type: 'owl', x: 1410, y: 478, minX: 1375, maxX: 1605, speed: 108 },
+      { type: 'bird', baseX: 1800, baseY: 380, rangeX: 85, rangeY: 24, speed: 2.2, phase: 1.2 },
+      { type: 'bird', baseX: 2450, baseY: 205, rangeX: 80, rangeY: 20, speed: 2.25, phase: 0.6 },
+      { type: 'owl', x: 2480, y: 468, minX: 2435, maxX: 2745, speed: 115 },
+      { type: 'bird', baseX: 2940, baseY: 400, rangeX: 95, rangeY: 28, speed: 2.25, phase: 1.9 },
+      { type: 'bird', baseX: 3680, baseY: 360, rangeX: 95, rangeY: 25, speed: 2.2, phase: 0.4 },
+    ],
+    thorns: [
+      { x: 2550, y: 482, w: 70, h: 18 },
+    ],
+    secrets: [
+      { x: 3200, y: 514, w: 110, h: 91, label: 'Storm Pocket' },
+    ],
+    coins: [
+      { x: 190, y: 625 }, { x: 260, y: 625 },
+      { x: 520, y: 555 }, { x: 820, y: 485 },
+      { x: 1080, y: 470 }, { x: 1145, y: 470 },
+      { x: 1450, y: 465 }, { x: 1530, y: 465 },
+      { x: 1800, y: 410 }, { x: 2095, y: 395 }, { x: 2210, y: 395 },
+      { x: 2240, y: 300 }, { x: 2455, y: 225 }, { x: 2655, y: 185 },
+      { x: 2490, y: 455 }, { x: 2680, y: 455 },
+      { x: 2940, y: 430 }, { x: 3005, y: 430 },
+      { x: 3260, y: 425 }, { x: 3340, y: 425 },
+      { x: 3260, y: 560 }, { x: 3720, y: 395 }, { x: 3990, y: 365 },
+    ],
+    gems: [
+      { x: 2720, y: 180, name: 'Thunder Sapphire', color: '#72f2ff' },
+      { x: 3345, y: 555, name: 'Storm Cloud Relic', color: '#c08cff' },
+    ],
+  },
+
+  // =========================================================================
+  // WORLD 3: MOLTEN UNDERGROUND (Levels 7–9)
+  // =========================================================================
+  {
+    id: 'level-7',
+    index: 6,
+    world: 'Molten Depths',
+    title: 'Level 7 — Ember Caverns',
+    subtitle: 'Volcanic tunnels, lava pools & fiery imps',
+    theme: 'cavernEmber',
+    width: 3600,
+    height: 820,
+    spawn: { x: 80, y: 590 },
+    portal: { x: 3460, y: 460 },
+    checkpoint: { x: 1820, y: 490 },
+    solids: [
+      { x: 0, y: 650, w: 420, h: 200 },
+      { x: 520, y: 590, w: 220, h: 260 },
+      { x: 840, y: 540, w: 340, h: 310 },
+      // Lava basin floor + bridge
+      { x: 1180, y: 660, w: 320, h: 190 },
+      { x: 1260, y: 540, w: 160, h: 30 },
+      // Checkpoint cavern ledge
+      { x: 1680, y: 490, w: 290, h: 360 },
+      // Secret magma alcove under ridge (#1)
+      { x: 2080, y: 460, w: 280, h: 36 },
+      { x: 2050, y: 600, w: 310, h: 250 },
+      { x: 2370, y: 520, w: 120, h: 330 },
+      // Lava leap stepping rocks
+      { x: 2880, y: 490, w: 240, h: 360 },
+      // Portal stone
+      { x: 3290, y: 460, w: 310, h: 390 },
+    ],
+    movingPlatforms: [
+      { baseX: 1530, baseY: 525, w: 110, h: 24, rangeX: 55, rangeY: 35, speed: 1.75, phase: 0 },
+      { baseX: 2635, baseY: 500, w: 115, h: 24, rangeX: 85, rangeY: 0, speed: 1.85, phase: 0.6 },
+    ],
+    enemies: [
+      { type: 'imp', x: 920, y: 508, minX: 860, maxX: 1160, speed: 96 },
+      { type: 'devil', baseX: 1340, baseY: 455, rangeX: 80, rangeY: 22, speed: 1.9, phase: 0 },
+      { type: 'imp', x: 2140, y: 428, minX: 2095, maxX: 2345, speed: 102 },
+      { type: 'devil', baseX: 2670, baseY: 410, rangeX: 90, rangeY: 24, speed: 2.05, phase: 1.1 },
+      { type: 'imp', x: 2940, y: 458, minX: 2895, maxX: 3105, speed: 105 },
+    ],
+    thorns: [
+      { x: 1200, y: 640, w: 280, h: 20 },
+      { x: 585, y: 570, w: 80, h: 20 },
+    ],
+    secrets: [
+      { x: 2080, y: 496, w: 110, h: 104, label: 'Obsidian Vault' },
+    ],
+    coins: [
+      { x: 220, y: 605 }, { x: 300, y: 605 },
+      { x: 550, y: 545 }, { x: 690, y: 545 },
+      { x: 930, y: 485 }, { x: 1010, y: 465 }, { x: 1090, y: 485 },
+      { x: 1310, y: 495 }, { x: 1375, y: 495 },
+      { x: 1580, y: 455 }, { x: 1750, y: 445 }, { x: 1890, y: 445 },
+      { x: 2160, y: 415 }, { x: 2260, y: 415 },
+      { x: 2140, y: 555 }, { x: 2230, y: 555 },
+      { x: 2660, y: 440 }, { x: 2730, y: 440 },
+      { x: 2960, y: 445 }, { x: 3040, y: 445 },
+      { x: 3360, y: 415 },
+    ],
+    gems: [
+      { x: 2285, y: 555, name: 'Molten Ruby', color: '#ff5c42' },
+    ],
+  },
+
+  {
+    id: 'level-8',
+    index: 7,
+    world: 'Molten Depths',
+    title: 'Level 8 — Magma Forge',
+    subtitle: 'Lava rivers, winged devils & obsidian lifts',
+    theme: 'cavernMagma',
+    width: 4000,
+    height: 850,
+    spawn: { x: 80, y: 610 },
+    portal: { x: 3860, y: 430 },
+    checkpoint: { x: 2040, y: 450 },
+    solids: [
+      { x: 0, y: 670, w: 360, h: 200 },
+      { x: 460, y: 605, w: 200, h: 265 },
+      { x: 760, y: 540, w: 260, h: 330 },
+      // Upper forge rafters (#1)
+      { x: 840, y: 445, w: 120, h: 28 },
+      { x: 1050, y: 370, w: 140, h: 28 },
+      { x: 1280, y: 315, w: 170, h: 30 },
+      // Checkpoint forge
+      { x: 1910, y: 450, w: 280, h: 420 },
+      // Dual-imp molten arena
+      { x: 2300, y: 495, w: 460, h: 375 },
+      // Hidden forge alcove (#2)
+      { x: 3140, y: 470, w: 250, h: 36 },
+      { x: 3110, y: 610, w: 280, h: 260 },
+      { x: 3400, y: 530, w: 110, h: 340 },
+      // Portal platform
+      { x: 3690, y: 430, w: 310, h: 440 },
+    ],
+    movingPlatforms: [
+      { baseX: 1165, baseY: 540, w: 110, h: 24, rangeX: 85, rangeY: 0, speed: 1.95, phase: 0 },
+      { baseX: 1440, baseY: 505, w: 110, h: 24, rangeX: 0, rangeY: 75, speed: 1.85, phase: 1.0 },
+      { baseX: 1690, baseY: 465, w: 110, h: 24, rangeX: 75, rangeY: 0, speed: 2.0, phase: 1.8 },
+      { baseX: 2910, baseY: 485, w: 110, h: 24, rangeX: 75, rangeY: 36, speed: 1.95, phase: 0.4 },
+      { baseX: 3535, baseY: 470, w: 100, h: 24, rangeX: 50, rangeY: 35, speed: 1.9, phase: 1.2 },
+    ],
+    enemies: [
+      { type: 'imp', x: 810, y: 508, minX: 775, maxX: 1005, speed: 104 },
+      { type: 'devil', baseX: 1210, baseY: 450, rangeX: 90, rangeY: 24, speed: 2.1, phase: 0.2 },
+      { type: 'devil', baseX: 1710, baseY: 380, rangeX: 85, rangeY: 22, speed: 2.15, phase: 1.4 },
+      { type: 'imp', x: 2350, y: 463, minX: 2315, maxX: 2475, speed: 110 },
+      { type: 'imp', x: 2610, y: 463, minX: 2585, maxX: 2745, speed: 112 },
+      { type: 'devil', baseX: 2530, baseY: 395, rangeX: 95, rangeY: 26, speed: 2.2, phase: 0.8 },
+      { type: 'devil', baseX: 3250, baseY: 385, rangeX: 90, rangeY: 22, speed: 2.1, phase: 1.9 },
+    ],
+    thorns: [
+      { x: 2490, y: 475, w: 85, h: 20 },
+      { x: 525, y: 585, w: 70, h: 20 },
+    ],
+    secrets: [
+      { x: 3140, y: 506, w: 115, h: 104, label: 'Ember Chamber' },
+    ],
+    coins: [
+      { x: 200, y: 625 }, { x: 280, y: 625 },
+      { x: 560, y: 530 }, { x: 860, y: 495 }, { x: 940, y: 495 },
+      { x: 900, y: 400 }, { x: 1120, y: 325 }, { x: 1330, y: 270 },
+      { x: 1200, y: 480 }, { x: 1495, y: 410 }, { x: 1745, y: 405 },
+      { x: 1975, y: 405 }, { x: 2105, y: 405 },
+      { x: 2390, y: 445 }, { x: 2530, y: 425 }, { x: 2665, y: 445 },
+      { x: 2945, y: 425 }, { x: 3230, y: 425 }, { x: 3310, y: 425 },
+      { x: 3200, y: 565 }, { x: 3580, y: 410 }, { x: 3780, y: 385 },
+    ],
+    gems: [
+      { x: 1395, y: 265, name: 'Flame Diamond', color: '#ff9642' },
+      { x: 3325, y: 565, name: 'Magma Core Relic', color: '#ffe066' },
+    ],
+  },
+
+  {
+    id: 'level-9',
+    index: 8,
+    world: 'Molten Depths',
+    title: 'Level 9 — Inferno Core',
+    subtitle: 'The fiery heart before the frozen surface',
+    theme: 'cavernCore',
+    width: 4300,
+    height: 860,
+    spawn: { x: 80, y: 630 },
+    portal: { x: 4165, y: 440 },
+    checkpoint: { x: 2210, y: 440 },
+    solids: [
+      { x: 0, y: 690, w: 350, h: 200 },
+      { x: 455, y: 620, w: 160, h: 270 },
+      { x: 715, y: 550, w: 200, h: 340 },
+      // Lava ruin with hidden alcove (#1)
+      { x: 1300, y: 550, w: 340, h: 340 },
+      { x: 1440, y: 425, w: 200, h: 36 },
+      // Checkpoint obsidian arch
+      { x: 2080, y: 440, w: 290, h: 450 },
+      // High volcanic spire (#2)
+      { x: 2260, y: 345, w: 110, h: 26 },
+      { x: 2470, y: 270, w: 125, h: 26 },
+      { x: 2690, y: 235, w: 160, h: 28 },
+      // Inferno gauntlet
+      { x: 2480, y: 515, w: 560, h: 375 },
+      // Under-portal magma vault (#3)
+      { x: 3710, y: 460, w: 220, h: 36 },
+      { x: 3680, y: 605, w: 270, h: 285 },
+      { x: 3945, y: 525, w: 95, h: 365 },
+      // Final Inferno Portal
+      { x: 4030, y: 440, w: 270, h: 450 },
+    ],
+    movingPlatforms: [
+      { baseX: 1055, baseY: 550, w: 105, h: 24, rangeX: 85, rangeY: 0, speed: 2.15, phase: 0 },
+      { baseX: 1745, baseY: 500, w: 105, h: 24, rangeX: 0, rangeY: 80, speed: 2.0, phase: 0.7 },
+      { baseX: 1925, baseY: 450, w: 105, h: 24, rangeX: 65, rangeY: 0, speed: 2.15, phase: 1.5 },
+      { baseX: 3200, baseY: 500, w: 105, h: 24, rangeX: 85, rangeY: 0, speed: 2.2, phase: 0.2 },
+      { baseX: 3480, baseY: 465, w: 105, h: 24, rangeX: 65, rangeY: 44, speed: 2.1, phase: 1.1, yFreqMult: 2 },
+    ],
+    enemies: [
+      { type: 'devil', baseX: 1080, baseY: 455, rangeX: 80, rangeY: 24, speed: 2.2, phase: 0 },
+      { type: 'imp', x: 1330, y: 518, minX: 1310, maxX: 1435, speed: 112 },
+      { type: 'devil', baseX: 2530, baseY: 205, rangeX: 80, rangeY: 20, speed: 2.25, phase: 0.9 },
+      { type: 'imp', x: 2540, y: 483, minX: 2495, maxX: 2690, speed: 118 },
+      { type: 'imp', x: 2870, y: 483, minX: 2805, maxX: 3025, speed: 122 },
+      { type: 'devil', baseX: 2760, baseY: 415, rangeX: 105, rangeY: 26, speed: 2.3, phase: 1.8 },
+      { type: 'devil', baseX: 3350, baseY: 390, rangeX: 90, rangeY: 25, speed: 2.25, phase: 0.4 },
+    ],
+    thorns: [
+      { x: 2705, y: 495, w: 85, h: 20 },
+      { x: 765, y: 530, w: 75, h: 20 },
+    ],
+    secrets: [
+      { x: 1440, y: 461, w: 105, h: 89, label: 'Lava Sanctum' },
+      { x: 3710, y: 496, w: 110, h: 109, label: 'Brimstone Vault' },
+    ],
+    coins: [
+      { x: 200, y: 645 }, { x: 275, y: 645 },
+      { x: 535, y: 575 }, { x: 805, y: 485 },
+      { x: 1080, y: 490 }, { x: 1495, y: 380 }, { x: 1570, y: 380 },
+      { x: 1795, y: 405 }, { x: 1975, y: 390 },
+      { x: 2145, y: 395 }, { x: 2290, y: 395 },
+      { x: 2315, y: 300 }, { x: 2530, y: 225 }, { x: 2730, y: 190 },
+      { x: 2580, y: 455 }, { x: 2745, y: 435 }, { x: 2910, y: 455 },
+      { x: 3240, y: 440 }, { x: 3520, y: 400 },
+      { x: 3790, y: 415 }, { x: 3865, y: 415 },
+      { x: 3790, y: 560 }, { x: 4085, y: 395 },
+    ],
+    gems: [
+      { x: 1565, y: 505, name: 'Demon Ruby', color: '#ff5277' },
+      { x: 2795, y: 185, name: 'Inferno Star', color: '#ffe169' },
+      { x: 3875, y: 560, name: 'Core Crown Gem', color: '#ff9042' },
+    ],
+  },
+
+  // =========================================================================
+  // WORLD 4: FROZEN FRONTIER (Levels 10–12)
+  // =========================================================================
+  {
+    id: 'level-10',
+    index: 9,
+    world: 'Frozen Frontier',
+    title: 'Level 10 — Frostbound Glade',
+    subtitle: 'Back on the surface — now frozen solid with ice!',
+    theme: 'iceGlade',
+    width: 3600,
+    height: 820,
+    spawn: { x: 80, y: 590 },
+    portal: { x: 3470, y: 450 },
+    checkpoint: { x: 1840, y: 480 },
+    solids: [
+      { x: 0, y: 650, w: 430, h: 200 },
+      { x: 525, y: 590, w: 220, h: 260 },
+      { x: 840, y: 530, w: 360, h: 320 },
+      // Frozen secret snowdrift alcove (#1)
+      { x: 1290, y: 450, w: 230, h: 36 },
+      { x: 1240, y: 600, w: 280, h: 250 },
+      { x: 1525, y: 525, w: 110, h: 325 },
+      // Checkpoint frozen clearing
+      { x: 1710, y: 480, w: 290, h: 370 },
+      // Wide glacier field with polar bear & penguins
+      { x: 2110, y: 505, w: 450, h: 345 },
+      { x: 2920, y: 485, w: 250, h: 365 },
+      // Frozen Portal Clearing
+      { x: 3300, y: 450, w: 300, h: 400 },
+    ],
+    movingPlatforms: [
+      { baseX: 2685, baseY: 495, w: 120, h: 24, rangeX: 85, rangeY: 0, speed: 1.85, phase: 0 },
+    ],
+    enemies: [
+      { type: 'penguin', x: 580, y: 560, minX: 540, maxX: 730, speed: 125 },
+      { type: 'polarBear', x: 930, y: 498, minX: 860, maxX: 1180, speed: 84 },
+      { type: 'polarBear', x: 2170, y: 473, minX: 2125, maxX: 2345, speed: 92 },
+      { type: 'penguin', x: 2420, y: 475, minX: 2360, maxX: 2545, speed: 138 },
+      { type: 'skyPenguin', baseX: 2730, baseY: 405, rangeX: 90, rangeY: 22, speed: 2.0, phase: 0.4 },
+      { type: 'penguin', x: 2970, y: 455, minX: 2935, maxX: 3155, speed: 135 },
+    ],
+    thorns: [
+      { x: 2350, y: 487, w: 65, h: 18 },
+    ],
+    secrets: [
+      { x: 1240, y: 486, w: 125, h: 114, label: 'Ice Cavern' },
+    ],
+    coins: [
+      { x: 210, y: 605 }, { x: 290, y: 605 },
+      { x: 605, y: 530 }, { x: 675, y: 530 },
+      { x: 940, y: 470 }, { x: 1020, y: 450 }, { x: 1100, y: 470 },
+      { x: 1365, y: 405 }, { x: 1445, y: 405 },
+      { x: 1775, y: 435 }, { x: 1915, y: 435 },
+      { x: 2210, y: 445 }, { x: 2380, y: 430 }, { x: 2480, y: 445 },
+      { x: 2710, y: 435 }, { x: 2785, y: 435 },
+      { x: 3000, y: 435 }, { x: 3085, y: 435 },
+      { x: 3380, y: 405 },
+    ],
+    gems: [
+      { x: 1390, y: 555, name: 'Frostbite Sapphire', color: '#7df6ff' },
+    ],
+  },
+
+  {
+    id: 'level-11',
+    index: 10,
+    world: 'Frozen Frontier',
+    title: 'Level 11 — Glacier Peaks',
+    subtitle: 'Icy ledges, polar bears & gliding penguins',
+    theme: 'icePeaks',
+    width: 4050,
+    height: 850,
+    spawn: { x: 80, y: 610 },
+    portal: { x: 3915, y: 420 },
+    checkpoint: { x: 2060, y: 450 },
+    solids: [
+      { x: 0, y: 670, w: 350, h: 200 },
+      { x: 455, y: 600, w: 190, h: 270 },
+      { x: 745, y: 530, w: 280, h: 340 },
+      // High glacier path (#1)
+      { x: 840, y: 435, w: 125, h: 28 },
+      { x: 1060, y: 360, w: 140, h: 28 },
+      { x: 1295, y: 305, w: 175, h: 30 },
+      // Checkpoint ice plateau
+      { x: 1930, y: 450, w: 280, h: 420 },
+      // Polar bear ice ridge
+      { x: 2320, y: 495, w: 480, h: 375 },
+      // Under-glacier hidden room (#2)
+      { x: 3180, y: 465, w: 250, h: 36 },
+      { x: 3150, y: 605, w: 290, h: 265 },
+      { x: 3450, y: 520, w: 110, h: 350 },
+      // Portal peak
+      { x: 3740, y: 420, w: 310, h: 450 },
+    ],
+    movingPlatforms: [
+      { baseX: 1170, baseY: 530, w: 110, h: 24, rangeX: 85, rangeY: 0, speed: 2.0, phase: 0 },
+      { baseX: 1455, baseY: 495, w: 110, h: 24, rangeX: 0, rangeY: 75, speed: 1.9, phase: 0.9 },
+      { baseX: 1705, baseY: 460, w: 110, h: 24, rangeX: 75, rangeY: 0, speed: 2.05, phase: 1.6 },
+      { baseX: 2945, baseY: 480, w: 110, h: 24, rangeX: 75, rangeY: 36, speed: 2.0, phase: 0.3 },
+      { baseX: 3590, baseY: 460, w: 105, h: 24, rangeX: 50, rangeY: 35, speed: 2.0, phase: 1.2 },
+    ],
+    enemies: [
+      { type: 'polarBear', x: 790, y: 498, minX: 760, maxX: 1010, speed: 95 },
+      { type: 'skyPenguin', baseX: 1220, baseY: 440, rangeX: 95, rangeY: 24, speed: 2.1, phase: 0.2 },
+      { type: 'skyPenguin', baseX: 1720, baseY: 375, rangeX: 85, rangeY: 22, speed: 2.15, phase: 1.3 },
+      { type: 'polarBear', x: 2370, y: 463, minX: 2335, maxX: 2545, speed: 104 },
+      { type: 'penguin', x: 2630, y: 465, minX: 2595, maxX: 2785, speed: 145 },
+      { type: 'skyPenguin', baseX: 2560, baseY: 390, rangeX: 100, rangeY: 25, speed: 2.2, phase: 0.8 },
+      { type: 'penguin', x: 3230, y: 435, minX: 3195, maxX: 3415, speed: 142 },
+    ],
+    thorns: [
+      { x: 2550, y: 477, w: 50, h: 18 },
+      { x: 515, y: 582, w: 70, h: 18 },
+    ],
+    secrets: [
+      { x: 3180, y: 501, w: 115, h: 104, label: 'Glacier Grotto' },
+    ],
+    coins: [
+      { x: 195, y: 625 }, { x: 275, y: 625 },
+      { x: 550, y: 530 }, { x: 840, y: 480 }, { x: 930, y: 480 },
+      { x: 900, y: 390 }, { x: 1130, y: 315 }, { x: 1345, y: 260 },
+      { x: 1210, y: 470 }, { x: 1510, y: 400 }, { x: 1760, y: 400 },
+      { x: 1995, y: 405 }, { x: 2130, y: 405 },
+      { x: 2420, y: 440 }, { x: 2575, y: 420 }, { x: 2710, y: 440 },
+      { x: 2980, y: 420 }, { x: 3260, y: 420 }, { x: 3340, y: 420 },
+      { x: 3230, y: 560 }, { x: 3630, y: 400 }, { x: 3825, y: 375 },
+    ],
+    gems: [
+      { x: 1410, y: 255, name: 'Glacier Star', color: '#7ef9ff' },
+      { x: 3365, y: 560, name: 'Permafrost Gem', color: '#b594ff' },
+    ],
+  },
+
+  {
+    id: 'level-12',
+    index: 11,
+    world: 'Frozen Frontier',
+    title: 'Level 12 — Aurora Citadel',
+    subtitle: 'Final frozen gauntlet beneath the northern lights',
+    theme: 'iceCitadel',
+    width: 4400,
+    height: 860,
+    spawn: { x: 80, y: 630 },
+    portal: { x: 4255, y: 430 },
+    checkpoint: { x: 2240, y: 440 },
+    solids: [
+      { x: 0, y: 690, w: 350, h: 200 },
+      { x: 460, y: 620, w: 160, h: 270 },
+      { x: 720, y: 550, w: 220, h: 340 },
+      // Frozen citadel wall with secret ice vault (#1)
+      { x: 1310, y: 550, w: 350, h: 340 },
+      { x: 1455, y: 425, w: 205, h: 36 },
+      // Checkpoint aurora arch
+      { x: 2110, y: 440, w: 290, h: 450 },
+      // High aurora spire (#2)
+      { x: 2290, y: 345, w: 110, h: 26 },
+      { x: 2500, y: 270, w: 125, h: 26 },
+      { x: 2725, y: 235, w: 165, h: 28 },
+      // Grand frozen gauntlet (polar bears + penguins)
+      { x: 2510, y: 515, w: 590, h: 375 },
+      // Under-citadel secret vault (#3)
+      { x: 3770, y: 460, w: 225, h: 36 },
+      { x: 3740, y: 605, w: 280, h: 285 },
+      { x: 4010, y: 525, w: 95, h: 365 },
+      // Grand Aurora Portal Altar
+      { x: 4100, y: 430, w: 300, h: 460 },
+    ],
+    movingPlatforms: [
+      { baseX: 1065, baseY: 550, w: 105, h: 24, rangeX: 85, rangeY: 0, speed: 2.2, phase: 0 },
+      { baseX: 1765, baseY: 500, w: 105, h: 24, rangeX: 0, rangeY: 80, speed: 2.05, phase: 0.7 },
+      { baseX: 1950, baseY: 450, w: 105, h: 24, rangeX: 65, rangeY: 0, speed: 2.2, phase: 1.5 },
+      { baseX: 3250, baseY: 500, w: 105, h: 24, rangeX: 85, rangeY: 0, speed: 2.25, phase: 0.2 },
+      { baseX: 3535, baseY: 465, w: 105, h: 24, rangeX: 65, rangeY: 45, speed: 2.15, phase: 1.1, yFreqMult: 2 },
+    ],
+    enemies: [
+      { type: 'polarBear', x: 755, y: 518, minX: 735, maxX: 925, speed: 102 },
+      { type: 'skyPenguin', baseX: 1090, baseY: 455, rangeX: 85, rangeY: 24, speed: 2.25, phase: 0 },
+      { type: 'penguin', x: 1340, y: 520, minX: 1320, maxX: 1450, speed: 145 },
+      { type: 'skyPenguin', baseX: 2560, baseY: 205, rangeX: 85, rangeY: 20, speed: 2.3, phase: 0.8 },
+      { type: 'polarBear', x: 2560, y: 483, minX: 2525, maxX: 2735, speed: 112 },
+      { type: 'penguin', x: 2860, y: 485, minX: 2825, maxX: 3085, speed: 155 },
+      { type: 'skyPenguin', baseX: 2810, baseY: 410, rangeX: 110, rangeY: 26, speed: 2.3, phase: 1.9 },
+      { type: 'skyPenguin', baseX: 3410, baseY: 385, rangeX: 95, rangeY: 24, speed: 2.3, phase: 0.5 },
+    ],
+    thorns: [
+      { x: 2750, y: 497, w: 70, h: 18 },
+      { x: 495, y: 602, w: 60, h: 18 },
+    ],
+    secrets: [
+      { x: 1455, y: 461, w: 105, h: 89, label: 'Crystal Ice Vault' },
+      { x: 3770, y: 496, w: 115, h: 109, label: 'Aurora Chamber' },
+    ],
+    coins: [
+      { x: 195, y: 645 }, { x: 275, y: 645 },
+      { x: 540, y: 555 }, { x: 825, y: 500 },
+      { x: 1095, y: 490 }, { x: 1510, y: 380 }, { x: 1585, y: 380 },
+      { x: 1815, y: 405 }, { x: 2000, y: 390 },
+      { x: 2175, y: 395 }, { x: 2320, y: 395 },
+      { x: 2345, y: 300 }, { x: 2560, y: 225 }, { x: 2765, y: 190 },
+      { x: 2610, y: 455 }, { x: 2785, y: 435 }, { x: 2955, y: 455 },
+      { x: 3290, y: 440 }, { x: 3575, y: 400 },
+      { x: 3845, y: 415 }, { x: 3925, y: 415 },
+      { x: 3850, y: 560 }, { x: 4165, y: 385 },
+    ],
+    gems: [
+      { x: 1580, y: 505, name: 'Icicle Relic', color: '#7df6ff' },
+      { x: 2830, y: 185, name: 'Aurora Star', color: '#7affd4' },
+      { x: 3945, y: 560, name: 'Frost Crown Gem', color: '#c48cff' },
+    ],
+  },
+];
+
+const GROUND_ENEMY_SIZES = {
+  slime: { w: 32, h: 28 },
+  owl: { w: 32, h: 32 },
+  imp: { w: 30, h: 32 },
+  polarBear: { w: 42, h: 32 },
+  penguin: { w: 28, h: 30 },
+};
+
+const FLYING_ENEMY_SIZES = {
+  wisp: { w: 30, h: 28 },
+  bird: { w: 36, h: 26 },
+  devil: { w: 34, h: 30 },
+  skyPenguin: { w: 32, h: 28 },
+};
+function instantiateLevel(levelDef, loopSpeedMult = 1) {
+  return {
+    id: levelDef.id,
+    index: levelDef.index,
+    world: levelDef.world,
+    title: levelDef.title,
+    subtitle: levelDef.subtitle,
+    themeKey: levelDef.theme,
+    theme: LEVEL_THEMES[levelDef.theme],
+    width: levelDef.width,
+    height: levelDef.height,
+    spawn: { ...levelDef.spawn },
+    portal: { ...levelDef.portal },
+    checkpoint: levelDef.checkpoint ? { ...levelDef.checkpoint, activated: false } : null,
+    solids: levelDef.solids.map((s) => ({ ...s, isMoving: false })),
+    movingPlatforms: levelDef.movingPlatforms.map((m) => ({
+      ...m,
+      speed: m.speed * loopSpeedMult,
+      x: m.baseX,
+      y: m.baseY,
+      prevX: m.baseX,
+      prevY: m.baseY,
+      dx: 0,
+      dy: 0,
+      isMoving: true,
+    })),
+    enemies: levelDef.enemies.map((e) => {
+      if (GROUND_ENEMY_SIZES[e.type]) {
+        const sz = GROUND_ENEMY_SIZES[e.type];
+        return {
+          type: e.type,
+          behavior: 'ground',
+          x: e.x,
+          y: e.y,
+          w: sz.w,
+          h: sz.h,
+          vx: e.speed * loopSpeedMult,
+          minX: e.minX,
+          maxX: e.maxX,
+          facing: 1,
+          alive: true,
+          hitFlash: 0,
+          deathTimer: 0,
+          animTime: Math.random() * 6,
+        };
+      }
+      const sz = FLYING_ENEMY_SIZES[e.type] || { w: 32, h: 28 };
+      return {
+        type: e.type,
+        behavior: 'flying',
+        x: e.baseX,
+        y: e.baseY,
+        baseX: e.baseX,
+        baseY: e.baseY,
+        w: sz.w,
+        h: sz.h,
+        rangeX: e.rangeX || 60,
+        rangeY: e.rangeY || 20,
+        speed: (e.speed || 1.8) * loopSpeedMult,
+        phase: e.phase || 0,
+        bobMult: e.bobMult || 2,
+        facing: 1,
+        alive: true,
+        hitFlash: 0,
+        deathTimer: 0,
+        animTime: Math.random() * 6,
+      };
+    }),
+    thorns: levelDef.thorns.map((t) => ({ ...t })),
+    secrets: levelDef.secrets.map((sec) => ({
+      ...sec,
+      alpha: 1,
+      discovered: false,
+    })),
+    coins: levelDef.coins.map((c, idx) => ({
+      x: c.x,
+      y: c.y,
+      collected: false,
+      phase: idx * 0.55,
+    })),
+    gems: levelDef.gems.map((g, idx) => ({
+      ...g,
+      collected: false,
+      phase: idx * 1.1,
+    })),
+    projectiles: [],
+  };
+}
+
+// --- physics.js ---
+function rectsOverlap(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+function createPlayer(spawnX, spawnY, characterId = 'hero') {
+  return {
+    x: spawnX,
+    y: spawnY,
+    w: PLAYER_SIZE.WIDTH,
+    h: PLAYER_SIZE.HEIGHT,
+    vx: 0,
+    vy: 0,
+    facing: 1,
+    grounded: false,
+    wasGrounded: false,
+    coyoteTimer: 0,
+    jumpBufferTimer: 0,
+    invulnTimer: 0,
+    hearts: PLAYER_SIZE.MAX_HEARTS,
+    scaleX: 1,
+    scaleY: 1,
+    animTime: 0,
+    state: 'idle',
+    ridingPlatform: null,
+    spawnX,
+    spawnY,
+    characterId: CHARACTERS[characterId] ? characterId : 'hero',
+    attackTimer: 0,
+    attackDuration: 0.18,
+    attackCooldown: 0,
+    attackFacing: 1,
+  };
+}
+function updateMovingPlatforms(platforms, time) {
+  for (let i = 0; i < platforms.length; i++) {
+    const p = platforms[i];
+    p.prevX = p.x;
+    p.prevY = p.y;
+    const phase = time * p.speed + (p.phase || 0);
+    const wave = Math.sin(phase);
+    p.x = p.baseX + wave * (p.rangeX || 0);
+    p.y = p.baseY + Math.sin(phase * (p.yFreqMult || 1) + (p.yPhase || 0)) * (p.rangeY || 0);
+    p.dx = p.x - p.prevX;
+    p.dy = p.y - p.prevY;
+  }
+}
+function updateEnemies(enemies, dt, time) {
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e.alive) {
+      if (e.deathTimer > 0) e.deathTimer -= dt;
+      continue;
+    }
+    if (e.hitFlash > 0) e.hitFlash -= dt;
+
+    if (e.behavior === 'ground') {
+      e.x += e.vx * dt;
+      if (e.x <= e.minX) {
+        e.x = e.minX;
+        e.vx = Math.abs(e.vx);
+      } else if (e.x + e.w >= e.maxX) {
+        e.x = e.maxX - e.w;
+        e.vx = -Math.abs(e.vx);
+      }
+      e.facing = e.vx >= 0 ? 1 : -1;
+      e.animTime += dt * (e.type === 'penguin' ? 8.5 : 5.4);
+    } else {
+      const prevX = e.x;
+      const t = time * e.speed + (e.phase || 0);
+      e.x = e.baseX + Math.sin(t) * (e.rangeX || 0);
+      e.y = e.baseY + Math.sin(t * (e.bobMult || 2) + (e.bobPhase || 0)) * (e.rangeY || 18);
+      if (Math.abs(e.x - prevX) > 0.05) {
+        e.facing = e.x >= prevX ? 1 : -1;
+      }
+      e.animTime += dt * 8.2;
+    }
+  }
+}
+function updateProjectiles(levelState, dt, hooks) {
+  const { projectiles, solids, enemies } = levelState;
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    const p = projectiles[i];
+    p.life -= dt;
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+
+    if (p.life <= 0 || p.x < -40 || p.x > levelState.width + 40) {
+      projectiles.splice(i, 1);
+      continue;
+    }
+
+    const pBox = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
+
+    // Hit solid wall
+    let hitWall = false;
+    for (let s = 0; s < solids.length; s++) {
+      if (rectsOverlap(pBox, solids[s])) {
+        hitWall = true;
+        break;
+      }
+    }
+    if (hitWall) {
+      hooks.onProjectilePop(p);
+      projectiles.splice(i, 1);
+      continue;
+    }
+
+    // Hit enemy
+    let hitEnemy = false;
+    for (let eIdx = 0; eIdx < enemies.length; eIdx++) {
+      const e = enemies[eIdx];
+      if (!e.alive) continue;
+      if (rectsOverlap(pBox, e)) {
+        e.alive = false;
+        e.deathTimer = 0.25;
+        e.hitFlash = 0.2;
+        hooks.onEnemyDefeatedByAttack(e, 'spell');
+        hooks.onProjectilePop(p);
+        hitEnemy = true;
+        break;
+      }
+    }
+    if (hitEnemy) {
+      projectiles.splice(i, 1);
+    }
+  }
+}
+function stepPlayerPhysics(player, levelState, input, dt, hooks, playerSpeedMult = 1) {
+  const { solids, movingPlatforms, enemies, coins, gems, thorns, secrets, checkpoint, portal } = levelState;
+  const charDef = CHARACTERS[player.characterId] || CHARACTERS.hero;
+
+  player.wasGrounded = player.grounded;
+  const prevBottom = player.y + player.h;
+
+  // Carry player with moving platform before applying player velocity
+  if (player.grounded && player.ridingPlatform) {
+    player.x += player.ridingPlatform.dx;
+    player.y += player.ridingPlatform.dy;
+  }
+
+  // Timers
+  if (player.invulnTimer > 0) {
+    player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+  }
+  if (player.attackTimer > 0) {
+    player.attackTimer = Math.max(0, player.attackTimer - dt);
+  }
+  if (player.attackCooldown > 0) {
+    player.attackCooldown = Math.max(0, player.attackCooldown - dt);
+  }
+  if (player.grounded) {
+    player.coyoteTimer = PHYSICS.COYOTE_TIME;
+  } else {
+    player.coyoteTimer = Math.max(0, player.coyoteTimer - dt);
+  }
+
+  if (input.jumpPressed) {
+    player.jumpBufferTimer = PHYSICS.JUMP_BUFFER_TIME;
+  } else {
+    player.jumpBufferTimer = Math.max(0, player.jumpBufferTimer - dt);
+  }
+
+  // Horizontal movement (scaled slightly on higher New Game+ loops)
+  const maxMoveSpeed = PHYSICS.MOVE_SPEED * playerSpeedMult;
+  const moveDir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  if (moveDir !== 0) {
+    player.facing = moveDir;
+    const accel = (player.grounded ? PHYSICS.GROUND_ACCEL : PHYSICS.AIR_ACCEL) * playerSpeedMult;
+    player.vx += moveDir * accel * dt;
+    if (Math.abs(player.vx) > maxMoveSpeed) {
+      player.vx = moveDir * maxMoveSpeed;
+    }
+  } else {
+    // Slightly slicker deceleration in frozen biome, still super responsive
+    const iceDecelFactor = levelState.theme.biome === 'frozen' && player.grounded ? 0.55 : 1;
+    const decel = (player.grounded ? PHYSICS.GROUND_DECEL : PHYSICS.AIR_DECEL) * iceDecelFactor;
+    if (Math.abs(player.vx) <= decel * dt) {
+      player.vx = 0;
+    } else {
+      player.vx -= Math.sign(player.vx) * decel * dt;
+    }
+  }
+
+  // Attack trigger (Hero Sword, Wizard Spell, Orc Club)
+  if (input.attackPressed && player.attackCooldown <= 0) {
+    player.attackTimer = charDef.attackDuration;
+    player.attackDuration = charDef.attackDuration;
+    player.attackCooldown = charDef.attackCooldown;
+    player.attackFacing = player.facing;
+    player.scaleX = 1.16;
+    player.scaleY = 0.9;
+
+    if (charDef.attackType === 'spell') {
+      const boltX = player.x + player.w * 0.5 + player.facing * 18;
+      const boltY = player.y + player.h * 0.45;
+      levelState.projectiles.push({
+        x: boltX,
+        y: boltY,
+        vx: player.facing * charDef.projectileSpeed * playerSpeedMult,
+        vy: 0,
+        r: 9,
+        life: charDef.projectileLife,
+        color: charDef.accentColor,
+      });
+    }
+    hooks.onAttack(player, charDef);
+  }
+
+  // Jump execution (coyote time + jump buffer)
+  if (player.jumpBufferTimer > 0 && player.coyoteTimer > 0) {
+    player.vy = PHYSICS.JUMP_VELOCITY;
+    player.grounded = false;
+    player.ridingPlatform = null;
+    player.coyoteTimer = 0;
+    player.jumpBufferTimer = 0;
+    player.scaleX = 0.78;
+    player.scaleY = 1.24;
+    hooks.onJump(player);
+  }
+
+  // Variable jump height on early release
+  if (input.jumpReleased && player.vy < -120) {
+    player.vy *= PHYSICS.JUMP_CUT_MULT;
+  }
+
+  // Gravity
+  const grav = player.vy > 0 ? PHYSICS.GRAVITY * PHYSICS.FALL_GRAVITY_MULT : PHYSICS.GRAVITY;
+  player.vy = Math.min(PHYSICS.MAX_FALL_SPEED, player.vy + grav * dt);
+
+  // Build combined solid colliders list
+  const allSolids = solids.concat(movingPlatforms);
+
+  // Move X and resolve
+  player.x += player.vx * dt;
+  if (player.x < 0) {
+    player.x = 0;
+    player.vx = 0;
+  } else if (player.x + player.w > levelState.width) {
+    player.x = levelState.width - player.w;
+    player.vx = 0;
+  }
+
+  for (let i = 0; i < allSolids.length; i++) {
+    const s = allSolids[i];
+    if (rectsOverlap(player, s)) {
+      if (player.vx > 0) {
+        player.x = s.x - player.w;
+        player.vx = 0;
+      } else if (player.vx < 0) {
+        player.x = s.x + s.w;
+        player.vx = 0;
+      }
+    }
+  }
+
+  // Move Y and resolve
+  player.y += player.vy * dt;
+  player.grounded = false;
+  player.ridingPlatform = null;
+
+  for (let i = 0; i < allSolids.length; i++) {
+    const s = allSolids[i];
+    if (rectsOverlap(player, s)) {
+      if (player.vy >= 0) {
+        player.y = s.y - player.h;
+        if (!player.wasGrounded && player.vy > 180) {
+          player.scaleX = 1.22;
+          player.scaleY = 0.78;
+          hooks.onLand(player);
+        }
+        player.vy = 0;
+        player.grounded = true;
+        if (s.isMoving) {
+          player.ridingPlatform = s;
+        }
+      } else if (player.vy < 0) {
+        player.y = s.y + s.h;
+        player.vy = 0;
+      }
+    }
+  }
+
+  // Handle upward-moving platform catching player cleanly
+  if (!player.grounded) {
+    for (let i = 0; i < movingPlatforms.length; i++) {
+      const m = movingPlatforms[i];
+      if (
+        m.dy < 0 &&
+        player.x + player.w > m.x + 2 &&
+        player.x < m.x + m.w - 2 &&
+        prevBottom <= m.prevY + 6 &&
+        player.y + player.h >= m.y
+      ) {
+        player.y = m.y - player.h;
+        player.vy = 0;
+        player.grounded = true;
+        player.ridingPlatform = m;
+        break;
+      }
+    }
+  }
+
+  // Active melee hitbox check (Sword or Club)
+  if (player.attackTimer > 0 && (charDef.attackType === 'sword' || charDef.attackType === 'club')) {
+    const range = charDef.attackRange;
+    const ah = charDef.attackHeight;
+    const hitX = player.attackFacing > 0 ? player.x + player.w - 4 : player.x - range + 4;
+    const hitY = player.y + player.h * 0.5 - ah * 0.52;
+    const meleeBox = { x: hitX, y: hitY, w: range, h: ah };
+
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (!e.alive) continue;
+      if (rectsOverlap(meleeBox, e)) {
+        e.alive = false;
+        e.deathTimer = 0.25;
+        e.hitFlash = 0.2;
+        hooks.onEnemyDefeatedByAttack(e, charDef.attackType);
+      }
+    }
+  }
+
+  // Smooth squash & stretch recovery
+  player.scaleX += (1 - player.scaleX) * Math.min(1, dt * 14);
+  player.scaleY += (1 - player.scaleY) * Math.min(1, dt * 14);
+
+  // Animation state
+  if (!player.grounded) {
+    player.state = player.vy < 0 ? 'jump' : 'fall';
+  } else if (Math.abs(player.vx) > 20) {
+    player.state = 'run';
+  } else {
+    player.state = 'idle';
+  }
+  player.animTime += dt * (player.state === 'run' ? 11 : 3.5);
+
+  // Secret illusory wall fade & reveal
+  for (let i = 0; i < secrets.length; i++) {
+    const sec = secrets[i];
+    const expanded = { x: sec.x - 10, y: sec.y - 10, w: sec.w + 20, h: sec.h + 20 };
+    const inside = rectsOverlap(player, expanded);
+    const targetAlpha = inside ? 0.16 : 1;
+    sec.alpha += (targetAlpha - sec.alpha) * Math.min(1, dt * 9);
+    if (inside && !sec.discovered) {
+      sec.discovered = true;
+      hooks.onSecretReveal(sec);
+    }
+  }
+
+  // Crystal coins collection
+  for (let i = 0; i < coins.length; i++) {
+    const c = coins[i];
+    if (c.collected) continue;
+    const dx = player.x + player.w * 0.5 - c.x;
+    const dy = player.y + player.h * 0.5 - c.y;
+    if (dx * dx + dy * dy < 24 * 24) {
+      c.collected = true;
+      hooks.onCoinCollect(c);
+    }
+  }
+
+  // Hidden Giant Gems / Star Relics
+  for (let i = 0; i < gems.length; i++) {
+    const g = gems[i];
+    if (g.collected) continue;
+    const dx = player.x + player.w * 0.5 - g.x;
+    const dy = player.y + player.h * 0.5 - g.y;
+    if (dx * dx + dy * dy < 30 * 30) {
+      g.collected = true;
+      hooks.onGemCollect(g);
+    }
+  }
+
+  // Checkpoint lantern
+  if (checkpoint && !checkpoint.activated) {
+    const cpBox = { x: checkpoint.x - 22, y: checkpoint.y - 52, w: 44, h: 56 };
+    if (rectsOverlap(player, cpBox)) {
+      checkpoint.activated = true;
+      player.spawnX = checkpoint.x - player.w * 0.5;
+      player.spawnY = checkpoint.y - player.h - 2;
+      hooks.onCheckpoint(checkpoint);
+    }
+  }
+
+  // Enemy collisions (stomp vs damage)
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e.alive) continue;
+    const eBox = { x: e.x + 3, y: e.y + 3, w: e.w - 6, h: e.h - 4 };
+    if (rectsOverlap(player, eBox)) {
+      const isStomp = player.vy > 0 && prevBottom <= e.y + e.h * 0.58;
+      if (isStomp) {
+        e.alive = false;
+        e.deathTimer = 0.25;
+        e.hitFlash = 0.2;
+        player.vy = input.jumpHeld ? PHYSICS.STOMP_HIGH_BOUNCE : PHYSICS.STOMP_BOUNCE;
+        player.grounded = false;
+        player.scaleX = 1.24;
+        player.scaleY = 0.76;
+        hooks.onEnemyStomp(e, player);
+      } else if (player.invulnTimer <= 0) {
+        const pushDir = player.x + player.w * 0.5 < e.x + e.w * 0.5 ? -1 : 1;
+        player.vx = pushDir * PHYSICS.KNOCKBACK_X;
+        player.vy = PHYSICS.KNOCKBACK_Y;
+        player.invulnTimer = PHYSICS.INVULN_DURATION;
+        hooks.onPlayerDamage(player, false);
+      }
+    }
+  }
+
+  // Thorn / Lava / Ice-spike hazards
+  for (let i = 0; i < thorns.length; i++) {
+    const t = thorns[i];
+    const tBox = { x: t.x + 4, y: t.y + 6, w: t.w - 8, h: t.h - 6 };
+    if (rectsOverlap(player, tBox)) {
+      if (player.invulnTimer <= 0) {
+        hooks.onPlayerDamage(player, true);
+      } else {
+        hooks.onHazardRespawn(player);
+      }
+      return;
+    }
+  }
+
+  // Pit fall check
+  if (player.y > levelState.height + 90) {
+    hooks.onPlayerDamage(player, true);
+    return;
+  }
+
+  // Portal check
+  if (portal) {
+    const pBox = { x: portal.x - 24, y: portal.y - 68, w: 48, h: 70 };
+    if (rectsOverlap(player, pBox)) {
+      hooks.onPortalReached(portal);
+    }
+  }
+}
+
+// --- renderer.js ---
+class Renderer {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.motes = [];
+    for (let i = 0; i < 54; i++) {
+      this.motes.push({
+        x: Math.random() * VIEW_WIDTH,
+        y: Math.random() * VIEW_HEIGHT,
+        r: 1.5 + Math.random() * 2.8,
+        speedX: 8 + Math.random() * 18,
+        speedY: 16 + Math.random() * 26,
+        phase: Math.random() * Math.PI * 2,
+        depth: 0.3 + Math.random() * 0.8,
+      });
+    }
+  }
+
+  resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(VIEW_WIDTH * dpr);
+    this.canvas.height = Math.round(VIEW_HEIGHT * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  renderScene(levelState, player, camera, particles, time, shakeX, shakeY, coinProgress) {
+    const ctx = this.ctx;
+    const theme = levelState.theme;
+
+    ctx.save();
+    this._drawParallaxBackground(ctx, theme, camera.x, time);
+
+    // Apply camera + screen shake
+    ctx.save();
+    ctx.translate(-Math.round(camera.x) + shakeX, -Math.round(camera.y) + shakeY);
+
+    // Decorative props
+    this._drawWorldProps(ctx, levelState, time);
+
+    // Solid platforms
+    for (let i = 0; i < levelState.solids.length; i++) {
+      this._drawSolidPlatform(ctx, levelState.solids[i], theme);
+    }
+
+    // Moving platforms
+    for (let i = 0; i < levelState.movingPlatforms.length; i++) {
+      this._drawMovingPlatform(ctx, levelState.movingPlatforms[i], theme, time);
+    }
+
+    // Hazards (thorns / lava / ice spikes)
+    for (let i = 0; i < levelState.thorns.length; i++) {
+      this._drawHazard(ctx, levelState.thorns[i], theme, time);
+    }
+
+    // Checkpoint lantern
+    if (levelState.checkpoint) {
+      this._drawCheckpoint(ctx, levelState.checkpoint, time);
+    }
+
+    // Glowing portal
+    if (levelState.portal) {
+      this._drawPortal(ctx, levelState.portal, theme, time, coinProgress);
+    }
+
+    // Crystal coins
+    for (let i = 0; i < levelState.coins.length; i++) {
+      if (!levelState.coins[i].collected) {
+        this._drawCoin(ctx, levelState.coins[i], time);
+      }
+    }
+
+    // Hidden Giant Gems / Star Relics
+    for (let i = 0; i < levelState.gems.length; i++) {
+      if (!levelState.gems[i].collected) {
+        this._drawGem(ctx, levelState.gems[i], time);
+      }
+    }
+
+    // Enemies
+    for (let i = 0; i < levelState.enemies.length; i++) {
+      const e = levelState.enemies[i];
+      if (e.alive || e.deathTimer > 0) {
+        this._drawEnemy(ctx, e, theme, time);
+      }
+    }
+
+    // Wizard spell projectiles
+    if (levelState.projectiles) {
+      for (let i = 0; i < levelState.projectiles.length; i++) {
+        this._drawProjectile(ctx, levelState.projectiles[i], time);
+      }
+    }
+
+    // Player character & melee swing visual
+    if (player) {
+      this._drawPlayer(ctx, player, time);
+    }
+
+    // Illusory secret walls
+    for (let i = 0; i < levelState.secrets.length; i++) {
+      this._drawSecretWall(ctx, levelState.secrets[i], theme, time);
+    }
+
+    // Particles & floating texts
+    if (particles) {
+      particles.render(ctx);
+    }
+
+    ctx.restore();
+
+    // Foreground atmosphere (pollen / embers / snowflakes / lava glow)
+    this._drawForegroundAtmosphere(ctx, theme, camera.x, time);
+    ctx.restore();
+  }
+
+  _drawParallaxBackground(ctx, theme, camX, time) {
+    const biome = theme.biome || 'forest';
+
+    // Sky / Cavern gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, VIEW_HEIGHT);
+    sky.addColorStop(0, theme.skyTop);
+    sky.addColorStop(0.55, theme.skyMid);
+    sky.addColorStop(1, theme.skyBottom);
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, VIEW_WIDTH, VIEW_HEIGHT);
+
+    if (biome === 'underground') {
+      // Cavern ceiling stalactites (parallax 0.2)
+      ctx.fillStyle = '#140608';
+      const offset = (camX * 0.2) % 90;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      for (let x = -offset - 90; x <= VIEW_WIDTH + 90; x += 90) {
+        const len = 55 + ((Math.abs(Math.round(x + camX * 0.2)) * 37) % 75);
+        ctx.lineTo(x, 0);
+        ctx.lineTo(x + 45, len);
+        ctx.lineTo(x + 90, 0);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      // Distant volcanic rock pillars
+      this._drawMountainLayer(ctx, camX * 0.16, 460, 110, 260, theme.mountainFar);
+      this._drawMountainLayer(ctx, camX * 0.3 + 90, 540, 85, 190, theme.mountainNear);
+
+      // Glowing subterranean magma river along the very bottom
+      const lavaGrad = ctx.createLinearGradient(0, VIEW_HEIGHT - 120, 0, VIEW_HEIGHT);
+      lavaGrad.addColorStop(0, 'rgba(255, 85, 20, 0)');
+      lavaGrad.addColorStop(0.65, 'rgba(255, 90, 25, 0.38)');
+      lavaGrad.addColorStop(1, 'rgba(255, 160, 45, 0.72)');
+      ctx.fillStyle = lavaGrad;
+      ctx.fillRect(0, VIEW_HEIGHT - 120, VIEW_WIDTH, 120);
+      return;
+    }
+
+    // Sun / Moon orb
+    const orbX = VIEW_WIDTH * 0.78 - ((camX * 0.03) % 240);
+    const orbY = 122;
+    const halo = ctx.createRadialGradient(orbX, orbY, 16, orbX, orbY, 175);
+    halo.addColorStop(0, theme.sunColor);
+    halo.addColorStop(0.32, theme.sunGlow);
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(orbX, orbY, 175, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = theme.sunColor;
+    ctx.beginPath();
+    ctx.arc(orbX, orbY, 36, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Aurora borealis ribbons in Frozen biome
+    if (biome === 'frozen') {
+      ctx.save();
+      for (let band = 0; band < 2; band++) {
+        const auroraGrad = ctx.createLinearGradient(0, 40, 0, 290);
+        auroraGrad.addColorStop(0, 'rgba(80, 255, 210, 0)');
+        auroraGrad.addColorStop(0.5, band === 0 ? 'rgba(90, 255, 215, 0.22)' : 'rgba(155, 130, 255, 0.18)');
+        auroraGrad.addColorStop(1, 'rgba(80, 220, 255, 0)');
+        ctx.fillStyle = auroraGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 280);
+        for (let x = 0; x <= VIEW_WIDTH; x += 32) {
+          const y = 120 + band * 45 + Math.sin(x * 0.006 + time * 0.9 + band * 2) * 34;
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(VIEW_WIDTH, 290);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Twinkling stars in night/dusk/frozen themes
+    if (theme.audioTheme >= 1 || biome === 'frozen') {
+      ctx.fillStyle = 'rgba(235, 248, 255, 0.8)';
+      for (let i = 0; i < 36; i++) {
+        const sx = (i * 197 + 41) % VIEW_WIDTH;
+        const sy = (i * 89 + 23) % 270;
+        const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(time * 1.8 + i));
+        ctx.globalAlpha = twinkle * (theme.audioTheme === 2 || biome === 'frozen' ? 0.85 : 0.42);
+        ctx.beginPath();
+        ctx.arc(sx, sy, i % 3 === 0 ? 2 : 1.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    if (biome === 'clouds') {
+      // Distant billowing background cloud banks
+      this._drawCloudBank(ctx, camX * 0.14, 465, 130, theme.mountainFar);
+      this._drawCloudBank(ctx, camX * 0.28 + 180, 560, 155, theme.mountainNear);
+      this._drawCloudBank(ctx, camX * 0.45 + 60, 650, 175, theme.pineFar);
+      return;
+    }
+
+    // Distant mountains + pine silhouettes (Forest & Frozen)
+    this._drawMountainLayer(ctx, camX * 0.12, 430, 120, 320, theme.mountainFar);
+    this._drawMountainLayer(ctx, camX * 0.24 + 140, 490, 95, 240, theme.mountainNear);
+    this._drawPineLayer(ctx, camX * 0.38, 565, 110, 88, theme.pineFar);
+    this._drawPineLayer(ctx, camX * 0.56 + 42, 625, 138, 108, theme.pineNear);
+  }
+
+  _drawCloudBank(ctx, offset, baseY, puffSize, color) {
+    ctx.save();
+    ctx.fillStyle = color;
+    const spacing = puffSize * 1.15;
+    const startIdx = Math.floor(offset / spacing) - 2;
+    const count = Math.ceil(VIEW_WIDTH / spacing) + 5;
+    ctx.beginPath();
+    ctx.moveTo(-40, VIEW_HEIGHT);
+    for (let i = startIdx; i < startIdx + count; i++) {
+      const cx = i * spacing - offset;
+      const r = puffSize * (0.65 + ((Math.abs(i * 41) % 10) / 10) * 0.45);
+      const cy = baseY + Math.sin(i * 1.7) * 24;
+      ctx.moveTo(cx + r, cy);
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+    ctx.fillRect(0, baseY + 18, VIEW_WIDTH, VIEW_HEIGHT - baseY);
+    ctx.restore();
+  }
+
+  _drawMountainLayer(ctx, offset, baseY, amp, period, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, VIEW_HEIGHT);
+    for (let x = -40; x <= VIEW_WIDTH + 40; x += 28) {
+      const wx = x + offset;
+      const h =
+        Math.sin(wx / period) * amp * 0.6 +
+        Math.sin(wx / (period * 0.48) + 1.4) * amp * 0.35 +
+        Math.cos(wx / (period * 1.9)) * amp * 0.25;
+      ctx.lineTo(x, baseY - Math.abs(h));
+    }
+    ctx.lineTo(VIEW_WIDTH, VIEW_HEIGHT);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  _drawPineLayer(ctx, offset, baseY, treeH, spacing, color) {
+    ctx.fillStyle = color;
+    const startIdx = Math.floor(offset / spacing) - 2;
+    const count = Math.ceil(VIEW_WIDTH / spacing) + 5;
+    for (let i = startIdx; i < startIdx + count; i++) {
+      const screenX = i * spacing - offset;
+      const scale = 0.78 + ((Math.abs(i * 73) % 10) / 10) * 0.42;
+      const h = treeH * scale;
+      const w = spacing * 0.62 * scale;
+      const topY = baseY - h;
+
+      ctx.beginPath();
+      ctx.moveTo(screenX, topY);
+      ctx.lineTo(screenX - w * 0.55, topY + h * 0.45);
+      ctx.lineTo(screenX - w * 0.28, topY + h * 0.42);
+      ctx.lineTo(screenX - w * 0.72, topY + h * 0.85);
+      ctx.lineTo(screenX - w * 0.42, topY + h * 0.82);
+      ctx.lineTo(screenX - w * 0.85, baseY + 120);
+      ctx.lineTo(screenX + w * 0.85, baseY + 120);
+      ctx.lineTo(screenX + w * 0.42, topY + h * 0.82);
+      ctx.lineTo(screenX + w * 0.72, topY + h * 0.85);
+      ctx.lineTo(screenX + w * 0.28, topY + h * 0.42);
+      ctx.lineTo(screenX + w * 0.55, topY + h * 0.45);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+
+  _drawWorldProps(ctx, levelState, time) {
+    const theme = levelState.theme;
+    const biome = theme.biome || 'forest';
+    if (biome === 'clouds') return;
+
+    for (let i = 0; i < levelState.solids.length; i++) {
+      const s = levelState.solids[i];
+      if (s.w < 160 || s.h < 60) continue;
+      const count = Math.min(3, Math.floor(s.w / 140));
+      for (let k = 0; k < count; k++) {
+        const px = s.x + 55 + k * 135;
+        const py = s.y;
+        ctx.save();
+        if (biome === 'underground') {
+          // Glowing magma crystals
+          ctx.fillStyle = 'rgba(255, 130, 50, 0.36)';
+          ctx.beginPath();
+          ctx.moveTo(px - 7, py);
+          ctx.lineTo(px - 2, py - 20);
+          ctx.lineTo(px + 4, py);
+          ctx.moveTo(px + 3, py);
+          ctx.lineTo(px + 9, py - 14);
+          ctx.lineTo(px + 13, py);
+          ctx.fill();
+        } else if (biome === 'frozen') {
+          // Gleaming ice crystal spire
+          ctx.fillStyle = 'rgba(180, 245, 255, 0.42)';
+          ctx.beginPath();
+          ctx.moveTo(px - 7, py);
+          ctx.lineTo(px, py - 24);
+          ctx.lineTo(px + 7, py);
+          ctx.closePath();
+          ctx.fill();
+        } else if (theme.audioTheme === 2) {
+          ctx.fillStyle = 'rgba(110, 240, 255, 0.28)';
+          ctx.beginPath();
+          ctx.moveTo(px - 8, py);
+          ctx.lineTo(px - 3, py - 24);
+          ctx.lineTo(px + 4, py);
+          ctx.moveTo(px + 2, py);
+          ctx.lineTo(px + 9, py - 16);
+          ctx.lineTo(px + 14, py);
+          ctx.fill();
+        } else {
+          ctx.strokeStyle = theme.groundEdge;
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+          const sway = Math.sin(time * 2.2 + px * 0.05) * 3;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.quadraticCurveTo(px - 4 + sway, py - 10, px - 7 + sway, py - 16);
+          ctx.moveTo(px + 4, py);
+          ctx.quadraticCurveTo(px + 6 + sway, py - 12, px + 10 + sway, py - 18);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  _drawCloudPlatform(ctx, x, y, w, h, theme, isMoving) {
+    ctx.save();
+    // Soft shadow underside
+    ctx.fillStyle = theme.groundDark;
+    this._roundRect(ctx, x + 4, y + 10, w - 8, Math.max(16, h - 8), 16);
+    ctx.fill();
+
+    // Main fluffy cloud body
+    ctx.fillStyle = isMoving ? theme.platformBody : theme.groundBody;
+    this._roundRect(ctx, x, y + 4, w, Math.max(18, h - 6), 16);
+    ctx.fill();
+
+    // Billowy cloud puffs along top edge (aligned nicely with collision top `y`)
+    ctx.fillStyle = isMoving ? theme.platformTop : theme.groundTop;
+    const puffStep = 28;
+    const count = Math.max(3, Math.floor(w / puffStep));
+    const actualStep = (w - 24) / Math.max(1, count - 1);
+    ctx.beginPath();
+    for (let i = 0; i < count; i++) {
+      const px = x + 12 + i * actualStep;
+      const r = 13 + (i % 2 === 0 ? 4 : 1);
+      ctx.moveTo(px + r, y + 11);
+      ctx.arc(px, y + 11, r, 0, Math.PI * 2);
+    }
+    ctx.fill();
+
+    // Bright sunlit top rim
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    this._roundRect(ctx, x + 8, y + 1, Math.max(8, w - 16), 5, 3);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawSolidPlatform(ctx, s, theme) {
+    const biome = theme.biome || 'forest';
+    if (biome === 'clouds') {
+      this._drawCloudPlatform(ctx, s.x, s.y, s.w, s.h, theme, false);
+      return;
+    }
+
+    const r = 8;
+    const bodyGrad = ctx.createLinearGradient(0, s.y, 0, s.y + Math.min(s.h, 120));
+    bodyGrad.addColorStop(0, theme.groundBody);
+    bodyGrad.addColorStop(1, theme.groundDark);
+
+    ctx.fillStyle = bodyGrad;
+    this._roundRect(ctx, s.x, s.y, s.w, s.h, r);
+    ctx.fill();
+
+    // Biome texture accents
+    ctx.fillStyle = biome === 'underground' ? 'rgba(255, 110, 40, 0.16)' : 'rgba(255, 255, 255, 0.08)';
+    for (let bx = s.x + 16; bx < s.x + s.w - 22; bx += 44) {
+      ctx.fillRect(bx, s.y + 18, 22, 6);
+      if (s.h > 50) {
+        ctx.fillRect(bx + 12, s.y + 36, 16, 5);
+      }
+    }
+
+    // Top cap (moss / volcanic crust / snow)
+    ctx.fillStyle = theme.groundTop;
+    this._roundRect(ctx, s.x - 1, s.y, s.w + 2, Math.min(13, s.h * 0.5), 6);
+    ctx.fill();
+
+    ctx.fillStyle = theme.groundEdge;
+    ctx.fillRect(s.x + 6, s.y + 1, Math.max(0, s.w - 12), 3);
+
+    // Hanging icicles on thin floating ice ledges
+    if (biome === 'frozen' && s.h <= 45) {
+      ctx.fillStyle = 'rgba(180, 244, 255, 0.78)';
+      for (let ix = s.x + 14; ix < s.x + s.w - 14; ix += 26) {
+        const ilen = 9 + ((ix * 13) % 10);
+        ctx.beginPath();
+        ctx.moveTo(ix - 4, s.y + s.h - 2);
+        ctx.lineTo(ix, s.y + s.h + ilen);
+        ctx.lineTo(ix + 4, s.y + s.h - 2);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+  }
+
+  _drawMovingPlatform(ctx, p, theme, time) {
+    if (theme.biome === 'clouds') {
+      this._drawCloudPlatform(ctx, p.x, p.y, p.w, p.h, theme, true);
+      return;
+    }
+
+    ctx.save();
+    const glow = ctx.createRadialGradient(
+      p.x + p.w * 0.5,
+      p.y + p.h,
+      4,
+      p.x + p.w * 0.5,
+      p.y + p.h,
+      p.w * 0.55
+    );
+    glow.addColorStop(0, theme.portalPrimary + '66');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(p.x - 10, p.y + p.h - 4, p.w + 20, 26);
+
+    ctx.fillStyle = theme.platformBody;
+    this._roundRect(ctx, p.x, p.y, p.w, p.h, 8);
+    ctx.fill();
+
+    ctx.fillStyle = theme.platformTop;
+    this._roundRect(ctx, p.x, p.y, p.w, 10, 6);
+    ctx.fill();
+
+    const pulse = 0.65 + 0.35 * Math.sin(time * 5);
+    ctx.fillStyle = theme.portalPrimary;
+    ctx.globalAlpha = pulse;
+    const cx = p.x + p.w * 0.5;
+    ctx.beginPath();
+    ctx.arc(cx - 18, p.y + p.h * 0.65, 3, 0, Math.PI * 2);
+    ctx.arc(cx, p.y + p.h * 0.65, 4, 0, Math.PI * 2);
+    ctx.arc(cx + 18, p.y + p.h * 0.65, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawHazard(ctx, t, theme, time) {
+    const biome = theme.biome || 'forest';
+    ctx.save();
+
+    if (biome === 'underground') {
+      // Animated bubbling fire & lava pool
+      const grad = ctx.createLinearGradient(0, t.y, 0, t.y + t.h);
+      grad.addColorStop(0, '#ffe066');
+      grad.addColorStop(0.5, '#ff6b2b');
+      grad.addColorStop(1, '#b81d13');
+      ctx.fillStyle = grad;
+      this._roundRect(ctx, t.x, t.y + 4, t.w, t.h - 2, 5);
+      ctx.fill();
+
+      // Dancing flames
+      const count = Math.max(3, Math.floor(t.w / 14));
+      const step = t.w / count;
+      for (let i = 0; i < count; i++) {
+        const fx = t.x + i * step + step * 0.5;
+        const fh = 8 + Math.abs(Math.sin(time * 7.5 + i * 1.3)) * 10;
+        ctx.fillStyle = i % 2 === 0 ? '#ff9f1c' : '#ffe66d';
+        ctx.beginPath();
+        ctx.moveTo(fx - step * 0.45, t.y + 8);
+        ctx.quadraticCurveTo(fx, t.y + 4 - fh, fx + step * 0.45, t.y + 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+      return;
+    }
+
+    const spikeW = 14;
+    const count = Math.max(2, Math.floor(t.w / spikeW));
+    const step = t.w / count;
+    const pulse = 0.72 + 0.28 * Math.sin(time * 4);
+
+    for (let i = 0; i < count; i++) {
+      const sx = t.x + i * step;
+      ctx.fillStyle = biome === 'frozen' ? '#2c6c9c' : '#3b1024';
+      ctx.beginPath();
+      ctx.moveTo(sx, t.y + t.h);
+      ctx.lineTo(sx + step * 0.5, t.y);
+      ctx.lineTo(sx + step, t.y + t.h);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle =
+        biome === 'frozen'
+          ? `rgba(175, 246, 255, ${pulse})`
+          : biome === 'clouds'
+            ? `rgba(140, 232, 255, ${pulse})`
+            : `rgba(255, 78, 122, ${pulse})`;
+      ctx.beginPath();
+      ctx.moveTo(sx + step * 0.28, t.y + t.h * 0.72);
+      ctx.lineTo(sx + step * 0.5, t.y + 2);
+      ctx.lineTo(sx + step * 0.72, t.y + t.h * 0.72);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawSecretWall(ctx, sec, theme, time) {
+    if (sec.alpha <= 0.05) return;
+    ctx.save();
+    ctx.globalAlpha = sec.alpha;
+
+    const grad = ctx.createLinearGradient(sec.x, sec.y, sec.x, sec.y + sec.h);
+    grad.addColorStop(0, theme.pineFar);
+    grad.addColorStop(1, theme.groundDark);
+    ctx.fillStyle = grad;
+    this._roundRect(ctx, sec.x, sec.y, sec.w, sec.h, 6);
+    ctx.fill();
+
+    ctx.fillStyle = theme.groundTop;
+    for (let vx = sec.x + 8; vx < sec.x + sec.w - 8; vx += 20) {
+      const vineLen = 18 + ((vx * 17) % 28);
+      ctx.fillRect(vx, sec.y, 7, Math.min(vineLen, sec.h - 6));
+    }
+
+    const glint = Math.max(0, Math.sin(time * 2.4 + sec.x * 0.02));
+    if (glint > 0.75) {
+      ctx.fillStyle = 'rgba(255, 255, 210, 0.65)';
+      ctx.beginPath();
+      ctx.arc(sec.x + 12, sec.y + sec.h * 0.45, 2.5 * glint, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawCoin(ctx, c, time) {
+    const bob = Math.sin(time * 4.2 + c.phase) * 4.5;
+    const spinWidth = 0.45 + 0.55 * Math.abs(Math.cos(time * 3.2 + c.phase));
+    const cx = c.x;
+    const cy = c.y + bob;
+
+    ctx.save();
+    const glow = ctx.createRadialGradient(cx, cy, 2, cx, cy, 18);
+    glow.addColorStop(0, 'rgba(110, 250, 255, 0.55)');
+    glow.addColorStop(1, 'rgba(110, 250, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+    ctx.fill();
+
+    const rx = 10 * spinWidth;
+    const ry = 13;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - ry);
+    ctx.lineTo(cx + rx, cy);
+    ctx.lineTo(cx, cy + ry);
+    ctx.lineTo(cx - rx, cy);
+    ctx.closePath();
+    ctx.fillStyle = '#5cf2ff';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - ry);
+    ctx.lineTo(cx, cy + ry);
+    ctx.lineTo(cx - rx, cy);
+    ctx.closePath();
+    ctx.fillStyle = '#c2ffff';
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawGem(ctx, g, time) {
+    const bob = Math.sin(time * 3.4 + g.phase) * 6;
+    const cx = g.x;
+    const cy = g.y + bob;
+    const pulse = 1 + 0.08 * Math.sin(time * 5 + g.phase);
+
+    ctx.save();
+    const glow = ctx.createRadialGradient(cx, cy, 4, cx, cy, 34);
+    glow.addColorStop(0, g.color + 'bb');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.translate(cx, cy);
+    ctx.scale(pulse, pulse);
+
+    ctx.fillStyle = g.color;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 + time * 0.7;
+      const rad = i % 2 === 0 ? 17 : 8;
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawCheckpoint(ctx, cp, time) {
+    ctx.save();
+    const x = cp.x;
+    const y = cp.y;
+
+    ctx.fillStyle = '#4e3729';
+    ctx.fillRect(x - 3, y - 52, 6, 52);
+    ctx.fillRect(x - 3, y - 52, 18, 4);
+
+    const lx = x + 12;
+    const ly = y - 38;
+    if (cp.activated) {
+      const flicker = 28 + Math.sin(time * 12) * 4;
+      const glow = ctx.createRadialGradient(lx, ly, 3, lx, ly, flicker);
+      glow.addColorStop(0, 'rgba(255, 240, 150, 0.95)');
+      glow.addColorStop(0.5, 'rgba(255, 170, 60, 0.45)');
+      glow.addColorStop(1, 'rgba(255, 140, 40, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(lx, ly, flicker, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = cp.activated ? '#ffe680' : '#4a5568';
+    this._roundRect(ctx, lx - 6, ly - 8, 12, 16, 4);
+    ctx.fill();
+    ctx.strokeStyle = '#2b201a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  _drawPortal(ctx, portal, theme, time, coinProgress) {
+    ctx.save();
+    const x = portal.x;
+    const y = portal.y - 42;
+    const ratio = coinProgress && coinProgress.total > 0 ? coinProgress.collected / coinProgress.total : 0;
+    const intensity = 0.8 + ratio * 0.45;
+
+    const aura = ctx.createRadialGradient(x, y, 8, x, y, 64 * intensity);
+    aura.addColorStop(0, theme.portalPrimary + 'cc');
+    aura.addColorStop(0.5, theme.portalSecondary + '44');
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(x, y, 64 * intensity, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = '#d9e8ff';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 24, 38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(time * 2.2);
+    const swirl = ctx.createRadialGradient(0, 0, 2, 0, 0, 28);
+    swirl.addColorStop(0, '#ffffff');
+    swirl.addColorStop(0.4, theme.portalPrimary);
+    swirl.addColorStop(1, theme.portalSecondary);
+    ctx.fillStyle = swirl;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 19, 32, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + time * 1.4;
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 14, Math.sin(a) * 24, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if (coinProgress) {
+      ctx.font = '700 13px "Avenir Next", "Segoe UI", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const label = `✦ ${coinProgress.collected} / ${coinProgress.total}`;
+      const pillW = 74;
+      ctx.fillStyle = 'rgba(10, 18, 30, 0.72)';
+      this._roundRect(ctx, x - pillW * 0.5, y - 62, pillW, 22, 11);
+      ctx.fill();
+      ctx.fillStyle = '#9efcff';
+      ctx.fillText(label, x, y - 47);
+    }
+
+    ctx.restore();
+  }
+
+  _drawProjectile(ctx, p, time) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const glow = ctx.createRadialGradient(0, 0, 2, 0, 0, p.r * 2.4);
+    glow.addColorStop(0, '#ffffff');
+    glow.addColorStop(0.4, p.color);
+    glow.addColorStop(1, 'rgba(179, 125, 255, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(0, 0, p.r * 2.4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.rotate(time * 14);
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      ctx.lineTo(Math.cos(a) * p.r * 1.25, Math.sin(a) * p.r * 1.25);
+      ctx.lineTo(Math.cos(a + Math.PI / 4) * p.r * 0.45, Math.sin(a + Math.PI / 4) * p.r * 0.45);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  _drawEnemy(ctx, e, theme, time) {
+    ctx.save();
+    const cx = e.x + e.w * 0.5;
+    const cy = e.y + e.h * 0.5;
+
+    if (!e.alive) {
+      const t = Math.max(0, e.deathTimer / 0.25);
+      ctx.globalAlpha = t;
+      ctx.translate(cx, e.y + e.h);
+      ctx.scale(1.45, 0.3);
+      ctx.translate(-cx, -(e.y + e.h));
+    }
+
+    const flash = e.hitFlash > 0;
+
+    if (e.type === 'slime') {
+      const bounce = Math.abs(Math.sin(e.animTime)) * 3;
+      const sx = 1 + Math.sin(e.animTime * 2) * 0.06;
+      const sy = 1 - Math.sin(e.animTime * 2) * 0.06;
+      ctx.translate(cx, e.y + e.h);
+      ctx.scale(sx, sy);
+
+      ctx.fillStyle = flash ? '#ffffff' : '#f2dfc1';
+      this._roundRect(ctx, -11, -14 - bounce, 22, 14, 6);
+      ctx.fill();
+
+      ctx.fillStyle = flash ? '#ffffff' : theme.audioTheme === 2 ? '#b84dff' : '#e04f5f';
+      ctx.beginPath();
+      ctx.ellipse(0, -14 - bounce, 17, 13, 0, Math.PI, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(255, 250, 235, 0.85)';
+      ctx.beginPath();
+      ctx.arc(-7, -20 - bounce, 3, 0, Math.PI * 2);
+      ctx.arc(5, -22 - bounce, 2.6, 0, Math.PI * 2);
+      ctx.arc(10, -17 - bounce, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      const eyeOff = e.facing * 3;
+      ctx.fillStyle = '#1b1a26';
+      ctx.beginPath();
+      ctx.arc(-4 + eyeOff, -9 - bounce, 2.2, 0, Math.PI * 2);
+      ctx.arc(4 + eyeOff, -9 - bounce, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.type === 'wisp') {
+      ctx.translate(cx, cy);
+      const wingFlap = Math.sin(time * 26) * 0.45;
+      const glow = ctx.createRadialGradient(0, 0, 3, 0, 0, 24);
+      glow.addColorStop(0, 'rgba(255, 118, 200, 0.55)');
+      glow.addColorStop(1, 'rgba(255, 118, 200, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(220, 250, 255, 0.78)';
+      ctx.save();
+      ctx.rotate(-0.4 + wingFlap);
+      ctx.beginPath();
+      ctx.ellipse(-9, -9, 9, 5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.rotate(0.4 - wingFlap);
+      ctx.beginPath();
+      ctx.ellipse(9, -9, 9, 5, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = flash ? '#ffffff' : '#ff66b2';
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      const eyeOff = e.facing * 3;
+      ctx.fillStyle = '#fff9d6';
+      ctx.beginPath();
+      ctx.arc(-3.5 + eyeOff, -1, 2.5, 0, Math.PI * 2);
+      ctx.arc(3.5 + eyeOff, -1, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.type === 'owl') {
+      // Cloud biome perched/hopping Sky-Owl
+      const hop = Math.abs(Math.sin(e.animTime)) * 4;
+      ctx.translate(cx, e.y + e.h - hop);
+      ctx.scale(e.facing, 1);
+
+      // Plump feathered body
+      ctx.fillStyle = flash ? '#ffffff' : '#6c8ebf';
+      ctx.beginPath();
+      ctx.ellipse(0, -15, 14, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Cream belly
+      ctx.fillStyle = '#eef5ff';
+      ctx.beginPath();
+      ctx.ellipse(3, -12, 8, 10, 0, 0, Math.PI * 2);
+      ctx.fill();
+      // Ear tufts
+      ctx.fillStyle = '#4a6b9c';
+      ctx.beginPath();
+      ctx.moveTo(-9, -25);
+      ctx.lineTo(-13, -34);
+      ctx.lineTo(-3, -28);
+      ctx.moveTo(6, -25);
+      ctx.lineTo(11, -34);
+      ctx.lineTo(2, -28);
+      ctx.fill();
+      // Eyes & golden beak
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.arc(0, -19, 4, 0, Math.PI * 2);
+      ctx.arc(7, -19, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#182233';
+      ctx.beginPath();
+      ctx.arc(1, -19, 2, 0, Math.PI * 2);
+      ctx.arc(8, -19, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff9f43';
+      ctx.beginPath();
+      ctx.moveTo(4, -16);
+      ctx.lineTo(12, -14);
+      ctx.lineTo(4, -12);
+      ctx.closePath();
+      ctx.fill();
+    } else if (e.type === 'bird') {
+      // Cloud biome flying Sky-Hawk
+      ctx.translate(cx, cy);
+      ctx.scale(e.facing, 1);
+      const flap = Math.sin(time * 18) * 10;
+
+      // Sweeping wings
+      ctx.fillStyle = flash ? '#ffffff' : '#3a7bd5';
+      ctx.beginPath();
+      ctx.moveTo(-4, -2);
+      ctx.quadraticCurveTo(-12, -16 - flap, -22, -4 - flap * 0.6);
+      ctx.quadraticCurveTo(-12, 4, -2, 2);
+      ctx.fill();
+
+      // Sleek body
+      ctx.fillStyle = flash ? '#ffffff' : '#4fa3f7';
+      ctx.beginPath();
+      ctx.ellipse(2, 0, 14, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tail feathers
+      ctx.fillStyle = '#285ea8';
+      ctx.beginPath();
+      ctx.moveTo(-10, 0);
+      ctx.lineTo(-20, -5);
+      ctx.lineTo(-18, 4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Beak & fierce eye
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(14, -3);
+      ctx.lineTo(23, 1);
+      ctx.lineTo(14, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(9, -3, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#111827';
+      ctx.beginPath();
+      ctx.arc(10, -3, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.type === 'imp') {
+      // Underground horned Lava Imp
+      const bob = Math.abs(Math.sin(e.animTime)) * 3;
+      ctx.translate(cx, e.y + e.h - bob);
+      ctx.scale(e.facing, 1);
+
+      // Pointed devil tail
+      ctx.strokeStyle = '#c92a2a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-10, -10);
+      ctx.quadraticCurveTo(-20, -16, -18, -24);
+      ctx.stroke();
+
+      // Crimson body
+      ctx.fillStyle = flash ? '#ffffff' : '#e03131';
+      this._roundRect(ctx, -12, -24, 24, 22, 8);
+      ctx.fill();
+
+      // Curved horns
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath();
+      ctx.moveTo(-8, -23);
+      ctx.lineTo(-13, -34);
+      ctx.lineTo(-3, -24);
+      ctx.moveTo(6, -23);
+      ctx.lineTo(11, -34);
+      ctx.lineTo(2, -24);
+      ctx.fill();
+
+      // Glowing eyes
+      ctx.fillStyle = '#ffe866';
+      ctx.beginPath();
+      ctx.arc(0, -15, 2.8, 0, Math.PI * 2);
+      ctx.arc(7, -15, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.type === 'devil') {
+      // Underground flying Winged Fire-Devil
+      ctx.translate(cx, cy);
+      ctx.scale(e.facing, 1);
+      const flap = Math.sin(time * 20) * 8;
+
+      const glow = ctx.createRadialGradient(0, 0, 4, 0, 0, 26);
+      glow.addColorStop(0, 'rgba(255, 110, 40, 0.52)');
+      glow.addColorStop(1, 'rgba(255, 60, 20, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Bat-demon wings
+      ctx.fillStyle = flash ? '#ffffff' : '#7a1622';
+      ctx.beginPath();
+      ctx.moveTo(-2, -2);
+      ctx.lineTo(-18, -14 - flap);
+      ctx.lineTo(-14, 4 - flap * 0.4);
+      ctx.closePath();
+      ctx.fill();
+
+      // Fiery demon body
+      ctx.fillStyle = flash ? '#ffffff' : '#d93829';
+      ctx.beginPath();
+      ctx.arc(2, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Horns
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.moveTo(-3, -10);
+      ctx.lineTo(-8, -20);
+      ctx.lineTo(1, -11);
+      ctx.moveTo(5, -10);
+      ctx.lineTo(11, -20);
+      ctx.lineTo(8, -10);
+      ctx.fill();
+
+      // Fiery eyes
+      ctx.fillStyle = '#fff380';
+      ctx.beginPath();
+      ctx.arc(4, -2, 2.6, 0, Math.PI * 2);
+      ctx.arc(10, -2, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.type === 'polarBear') {
+      // Frozen Frontier Polar Bear
+      const lumber = Math.abs(Math.sin(e.animTime)) * 2;
+      ctx.translate(cx, e.y + e.h - lumber);
+      ctx.scale(e.facing, 1);
+
+      // Sturdy snowy body
+      ctx.fillStyle = flash ? '#ffffff' : '#f1f7fc';
+      this._roundRect(ctx, -20, -24, 34, 20, 9);
+      ctx.fill();
+
+      // Legs
+      ctx.fillStyle = '#d4e6f5';
+      this._roundRect(ctx, -17, -8, 8, 8, 3);
+      ctx.fill();
+      this._roundRect(ctx, 3, -8, 8, 8, 3);
+      ctx.fill();
+
+      // Bear head & rounded ears
+      ctx.fillStyle = flash ? '#ffffff' : '#ffffff';
+      ctx.beginPath();
+      ctx.arc(14, -18, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(9, -27, 4, 0, Math.PI * 2);
+      ctx.arc(17, -26, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Snout & eye
+      ctx.fillStyle = '#1b263b';
+      ctx.beginPath();
+      ctx.arc(23, -17, 2.6, 0, Math.PI * 2);
+      ctx.arc(16, -20, 2, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (e.type === 'penguin' || e.type === 'skyPenguin') {
+      // Frozen Frontier Penguin (ground waddler or scarf-gliding skyPenguin)
+      const waddle = e.type === 'penguin' ? Math.sin(e.animTime) * 0.12 : Math.sin(time * 12) * 0.08;
+      ctx.translate(cx, e.type === 'penguin' ? e.y + e.h : cy + 12);
+      ctx.scale(e.facing, 1);
+      ctx.rotate(waddle);
+
+      if (e.type === 'skyPenguin') {
+        // Little fluttering frost glider wings
+        const flap = Math.sin(time * 22) * 7;
+        ctx.fillStyle = 'rgba(145, 242, 255, 0.85)';
+        ctx.beginPath();
+        ctx.ellipse(-10, -18 - flap * 0.5, 11, 5, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(8, -18 + flap * 0.5, 11, 5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Black penguin back
+      ctx.fillStyle = flash ? '#ffffff' : '#1b263b';
+      ctx.beginPath();
+      ctx.ellipse(0, -14, 12, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // White belly
+      ctx.fillStyle = '#f8fbff';
+      ctx.beginPath();
+      ctx.ellipse(3, -12, 7.5, 10.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Cozy crimson scarf
+      ctx.fillStyle = '#ff5978';
+      ctx.fillRect(-10, -21, 20, 4);
+
+      // Orange beak & feet
+      ctx.fillStyle = '#ff9f1c';
+      ctx.beginPath();
+      ctx.moveTo(9, -22);
+      ctx.lineTo(17, -20);
+      ctx.lineTo(9, -18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(-6, -3, 6, 3);
+      ctx.fillRect(2, -3, 6, 3);
+
+      // Eye
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(6, -23, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(7, -23, 1.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  _drawPlayer(ctx, player, time) {
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+      return;
+    }
+
+    ctx.save();
+    const footX = player.x + player.w * 0.5;
+    const footY = player.y + player.h;
+
+    ctx.translate(footX, footY);
+    ctx.scale(player.facing * player.scaleX, player.scaleY);
+
+    const runSwing = player.state === 'run' ? Math.sin(player.animTime) : 0;
+    const idleBob = player.state === 'idle' ? Math.sin(time * 3.8) * 1.4 : 0;
+    const charId = player.characterId || 'hero';
+
+    if (player.grounded) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 12, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Animated boots/feet
+    ctx.fillStyle = charId === 'orc' ? '#3d2817' : '#2d233a';
+    const leftLegY = player.state === 'jump' ? -7 : -5 + Math.max(0, runSwing * 3.5);
+    const rightLegY = player.state === 'jump' ? -4 : -5 + Math.max(0, -runSwing * 3.5);
+    this._roundRect(ctx, -7 + runSwing * 4, leftLegY - 5, 6, 9, 3);
+    ctx.fill();
+    this._roundRect(ctx, 1 - runSwing * 4, rightLegY - 5, 6, 9, 3);
+    ctx.fill();
+
+    if (charId === 'wizard') {
+      // Flowing starry wizard cloak
+      ctx.fillStyle = '#472d9c';
+      ctx.beginPath();
+      ctx.moveTo(-12, -6 + idleBob);
+      ctx.lineTo(-9, -25 + idleBob);
+      ctx.lineTo(9, -25 + idleBob);
+      ctx.lineTo(12, -6 + idleBob);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gold arcane trim
+      ctx.fillStyle = '#ffd966';
+      ctx.fillRect(-9, -14 + idleBob, 18, 3);
+
+      // Head
+      ctx.fillStyle = '#1b1d36';
+      ctx.beginPath();
+      ctx.arc(1, -28 + idleBob, 9.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing arcane eyes
+      ctx.fillStyle = '#7ef9ff';
+      ctx.beginPath();
+      ctx.ellipse(1, -28 + idleBob, 1.8, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(6, -28 + idleBob, 1.8, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Iconic pointed Wizard Hat
+      ctx.fillStyle = '#331e7a';
+      ctx.beginPath();
+      ctx.ellipse(0, -34 + idleBob, 15, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-11, -35 + idleBob);
+      ctx.lineTo(-3, -53 + idleBob);
+      ctx.lineTo(10, -35 + idleBob);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffd966';
+      ctx.fillRect(-9, -37 + idleBob, 18, 3);
+
+      // Magic Staff held forward
+      const castThrust = player.attackTimer > 0 ? 7 : 0;
+      ctx.strokeStyle = '#8d5b34';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(8 + castThrust, -9 + idleBob);
+      ctx.lineTo(12 + castThrust, -32 + idleBob);
+      ctx.stroke();
+      ctx.fillStyle = '#c88cff';
+      ctx.beginPath();
+      ctx.arc(12 + castThrust, -34 + idleBob, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (charId === 'orc') {
+      // Broad Orc torso with leather armor
+      ctx.fillStyle = '#4f9c46';
+      this._roundRect(ctx, -12, -26 + idleBob, 24, 19, 6);
+      ctx.fill();
+
+      // Leather harness & belt
+      ctx.fillStyle = '#6b3f24';
+      ctx.fillRect(-11, -15 + idleBob, 22, 5);
+      ctx.fillStyle = '#d4a359';
+      ctx.fillRect(-3, -15 + idleBob, 6, 5);
+
+      // Strong Orc head
+      ctx.fillStyle = '#5eb852';
+      ctx.beginPath();
+      ctx.arc(1, -30 + idleBob, 11, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Red warrior headband
+      ctx.fillStyle = '#e04141';
+      ctx.fillRect(-10, -37 + idleBob, 21, 4.5);
+
+      // Fierce eyes & ivory tusks
+      ctx.fillStyle = '#1d1d24';
+      ctx.beginPath();
+      ctx.arc(2, -30 + idleBob, 2, 0, Math.PI * 2);
+      ctx.arc(8, -30 + idleBob, 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fffbe8';
+      ctx.beginPath();
+      ctx.moveTo(4, -22 + idleBob);
+      ctx.lineTo(5.5, -26 + idleBob);
+      ctx.lineTo(7, -22 + idleBob);
+      ctx.moveTo(9, -22 + idleBob);
+      ctx.lineTo(10.5, -26 + idleBob);
+      ctx.lineTo(12, -22 + idleBob);
+      ctx.fill();
+
+      // Heavy spiked wooden club (resting or swinging)
+      const swingProg = player.attackTimer > 0 ? 1 - player.attackTimer / player.attackDuration : 0;
+      ctx.save();
+      ctx.translate(8, -18 + idleBob);
+      ctx.rotate(player.attackTimer > 0 ? -1.4 + swingProg * 2.5 : -0.45);
+      ctx.fillStyle = '#7c4b27';
+      ctx.beginPath();
+      ctx.moveTo(-2, 2);
+      ctx.lineTo(-4, -22);
+      ctx.lineTo(6, -24);
+      ctx.lineTo(3, 2);
+      ctx.closePath();
+      ctx.fill();
+      // Club spikes
+      ctx.fillStyle = '#d9e2ec';
+      ctx.beginPath();
+      ctx.arc(5, -18, 2.2, 0, Math.PI * 2);
+      ctx.arc(-3, -15, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else {
+      // Hero (Forest Ranger)
+      ctx.fillStyle = '#4ef5d6';
+      const scarfWave = Math.sin(time * 9 + (player.state === 'run' ? 2 : 0)) * 3;
+      ctx.beginPath();
+      ctx.moveTo(-6, -21 + idleBob);
+      ctx.quadraticCurveTo(-16, -20 + scarfWave, -21, -13 + scarfWave);
+      ctx.quadraticCurveTo(-14, -12 + scarfWave, -6, -15 + idleBob);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#287a6b';
+      ctx.beginPath();
+      ctx.moveTo(-10, -7 + idleBob);
+      ctx.lineTo(-8, -24 + idleBob);
+      ctx.lineTo(8, -24 + idleBob);
+      ctx.lineTo(10, -7 + idleBob);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#ffd966';
+      ctx.fillRect(-8, -14 + idleBob, 16, 3);
+
+      ctx.fillStyle = '#1f5e58';
+      ctx.beginPath();
+      ctx.arc(0, -28 + idleBob, 11.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(-8, -33 + idleBob);
+      ctx.lineTo(-16, -27 + idleBob);
+      ctx.lineTo(-7, -23 + idleBob);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#162534';
+      ctx.beginPath();
+      ctx.arc(3, -27 + idleBob, 7.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fff5b8';
+      ctx.beginPath();
+      ctx.ellipse(2, -27.5 + idleBob, 1.8, 2.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(7, -27.5 + idleBob, 1.8, 2.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#7bf296';
+      ctx.beginPath();
+      ctx.ellipse(-2, -39 + idleBob, 5, 2.5, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Melee Attack Slash / Smash Arc Visual
+    if (player.attackTimer > 0 && (charId === 'hero' || charId === 'orc')) {
+      const t = player.attackTimer / player.attackDuration;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, t * 1.4);
+      if (charId === 'hero') {
+        // Crisp glowing emerald sword crescent
+        ctx.strokeStyle = '#7ef9ff';
+        ctx.lineWidth = 7 * t + 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(10, -19, 34, -1.15, 1.05);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3 * t + 1;
+        ctx.beginPath();
+        ctx.arc(12, -19, 34, -1.0, 0.9);
+        ctx.stroke();
+      } else {
+        // Wide golden-orange club shockwave arc
+        ctx.strokeStyle = '#ffad4f';
+        ctx.lineWidth = 11 * t + 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(12, -22, 44, -1.35, 1.2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fff3b0';
+        ctx.lineWidth = 4 * t + 1;
+        ctx.beginPath();
+        ctx.arc(14, -22, 44, -1.1, 1.0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  _drawForegroundAtmosphere(ctx, theme, camX, time) {
+    const biome = theme.biome || 'forest';
+
+    ctx.save();
+    for (let i = 0; i < this.motes.length; i++) {
+      const m = this.motes[i];
+      let mx;
+      let my;
+      if (biome === 'frozen') {
+        // Gently drifting snowfall
+        mx = (((m.x - camX * m.depth + Math.sin(time * 1.2 + m.phase) * 28) % (VIEW_WIDTH + 60)) + (VIEW_WIDTH + 60)) % (VIEW_WIDTH + 60) - 30;
+        my = ((m.y + time * m.speedY * 2.2) % (VIEW_HEIGHT + 20)) - 10;
+      } else if (biome === 'underground') {
+        // Rising glowing embers
+        mx = (((m.x - camX * m.depth + Math.sin(time * 2 + m.phase) * 20) % (VIEW_WIDTH + 60)) + (VIEW_WIDTH + 60)) % (VIEW_WIDTH + 60) - 30;
+        my = (((m.y - time * m.speedY * 2.1) % (VIEW_HEIGHT + 20)) + (VIEW_HEIGHT + 20)) % (VIEW_HEIGHT + 20) - 10;
+      } else {
+        mx = (((m.x - camX * m.depth + time * m.speedX) % (VIEW_WIDTH + 60)) + (VIEW_WIDTH + 60)) % (VIEW_WIDTH + 60) - 30;
+        my = (m.y + Math.sin(time * 1.4 + m.phase) * 22 + VIEW_HEIGHT) % VIEW_HEIGHT;
+      }
+      const alpha = 0.35 + 0.65 * Math.abs(Math.sin(time * 2.1 + m.phase));
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = theme.moteColor;
+      ctx.beginPath();
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    if (biome === 'forest') {
+      ctx.save();
+      ctx.fillStyle = 'rgba(7, 24, 24, 0.32)';
+      const offset = (camX * 1.15) % 420;
+      for (let fx = -offset - 80; fx < VIEW_WIDTH + 160; fx += 420) {
+        ctx.beginPath();
+        ctx.moveTo(fx, VIEW_HEIGHT);
+        ctx.quadraticCurveTo(fx + 22, VIEW_HEIGHT - 55, fx + 54, VIEW_HEIGHT - 24);
+        ctx.quadraticCurveTo(fx + 30, VIEW_HEIGHT - 12, fx + 18, VIEW_HEIGHT);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  _roundRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w * 0.5, h * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+}
+
+// --- game.js ---
+function formatTime(seconds) {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  const tenths = Math.floor((seconds * 10) % 10);
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
+}
+class Game {
+  constructor(canvas, ui) {
+    this.canvas = canvas;
+    this.ui = ui;
+    this.progress = loadProgress();
+    this.audio = new AudioEngine(this.progress.muted);
+    this.input = new InputManager();
+    this.particles = new ParticleSystem();
+    this.renderer = new Renderer(canvas);
+
+    this.state = GAME_STATES.TITLE;
+    this.selectedCharacter = CHARACTERS[this.progress.character] ? this.progress.character : 'hero';
+    this.loopCount = 1;
+    this.currentLevelIndex = 0;
+    this.levelState = instantiateLevel(LEVELS[0], 1);
+    this.player = null;
+
+    this.camera = { x: 0, y: 0 };
+    this.worldTime = 0;
+    this.levelTimer = 0;
+    this.accumulator = 0;
+    this.lastFrameTime = 0;
+    this.shakeTimer = 0;
+    this.shakeMagnitude = 0;
+    this.sessionRun = [];
+
+    this._loop = this._loop.bind(this);
+    this._onResize = this._onResize.bind(this);
+  }
+
+  get loopSpeedMult() {
+    return Math.min(1.9, 1 + (this.loopCount - 1) * 0.18);
+  }
+
+  get playerSpeedMult() {
+    return Math.min(1.32, 1 + (this.loopCount - 1) * 0.08);
+  }
+
+  start() {
+    this.input.attach();
+    this.renderer.resize();
+    window.addEventListener('resize', this._onResize);
+    this._bindUIEvents();
+    this._syncMuteUI();
+    this._renderCharacterSelect();
+    this._renderTitleStats();
+    this._showOverlay(GAME_STATES.TITLE);
+    this.lastFrameTime = performance.now();
+    requestAnimationFrame(this._loop);
+  }
+
+  _onResize() {
+    this.renderer.resize();
+  }
+
+  _bindUIEvents() {
+    const unlockAndFocus = () => {
+      this.audio.unlock();
+      this.audio.startAmbient();
+      this.canvas.focus();
+    };
+
+    this.ui.btnStart.addEventListener('click', () => {
+      unlockAndFocus();
+      this.loopCount = 1;
+      this.sessionRun = [];
+      this.loadLevel(0);
+    });
+
+    this.ui.btnResume.addEventListener('click', () => {
+      unlockAndFocus();
+      this.setState(GAME_STATES.PLAYING);
+    });
+
+    this.ui.btnRestartPause.addEventListener('click', () => {
+      unlockAndFocus();
+      this.loadLevel(this.currentLevelIndex);
+    });
+
+    this.ui.btnTitlePause.addEventListener('click', () => {
+      this.returnToTitle();
+    });
+
+    this.ui.btnNextLevel.addEventListener('click', () => {
+      unlockAndFocus();
+      if (this.currentLevelIndex + 1 < LEVELS.length) {
+        this.loadLevel(this.currentLevelIndex + 1);
+      } else {
+        this._showVictory();
+      }
+    });
+
+    this.ui.btnReplayLevel.addEventListener('click', () => {
+      unlockAndFocus();
+      this.loadLevel(this.currentLevelIndex);
+    });
+
+    this.ui.btnRetryGameOver.addEventListener('click', () => {
+      unlockAndFocus();
+      this.loadLevel(this.currentLevelIndex);
+    });
+
+    this.ui.btnTitleGameOver.addEventListener('click', () => {
+      this.returnToTitle();
+    });
+
+    this.ui.btnNextLoop.addEventListener('click', () => {
+      unlockAndFocus();
+      this.loopCount += 1;
+      if (this.loopCount > (this.progress.highestLoop || 1)) {
+        this.progress.highestLoop = this.loopCount;
+        saveProgress(this.progress);
+      }
+      this.sessionRun = [];
+      this.loadLevel(0);
+    });
+
+    this.ui.btnPlayAgain.addEventListener('click', () => {
+      unlockAndFocus();
+      this.loopCount = 1;
+      this.sessionRun = [];
+      this.loadLevel(0);
+    });
+
+    this.ui.btnTitleVictory.addEventListener('click', () => {
+      this.returnToTitle();
+    });
+
+    this.ui.btnHudPause.addEventListener('click', () => {
+      if (this.state === GAME_STATES.PLAYING) {
+        this.setState(GAME_STATES.PAUSED);
+      } else if (this.state === GAME_STATES.PAUSED) {
+        this.setState(GAME_STATES.PLAYING);
+        this.canvas.focus();
+      }
+    });
+
+    this.ui.btnHudMute.addEventListener('click', () => {
+      this.toggleMute();
+      this.canvas.focus();
+    });
+
+    this.ui.btnTitleMute.addEventListener('click', () => {
+      this.toggleMute();
+    });
+  }
+
+  toggleMute() {
+    const muted = this.audio.toggleMute();
+    this.progress.muted = muted;
+    saveProgress(this.progress);
+    this._syncMuteUI();
+  }
+
+  _syncMuteUI() {
+    const icon = this.audio.muted ? '🔇' : '🔊';
+    const label = this.audio.muted ? 'Muted' : 'Sound On';
+    this.ui.btnHudMute.textContent = icon;
+    this.ui.btnHudMute.title = `${label} (M)`;
+    this.ui.btnTitleMute.textContent = `${icon} ${label}`;
+  }
+
+  returnToTitle() {
+    this.levelState = instantiateLevel(LEVELS[0], 1);
+    this.player = null;
+    this.particles.clear();
+    this.audio.setAmbientTheme(0);
+    this._renderCharacterSelect();
+    this._renderTitleStats();
+    this.setState(GAME_STATES.TITLE);
+  }
+
+  loadLevel(index) {
+    this.currentLevelIndex = index;
+    const def = LEVELS[index];
+    this.levelState = instantiateLevel(def, this.loopSpeedMult);
+    this.player = createPlayer(def.spawn.x, def.spawn.y, this.selectedCharacter);
+    this.particles.clear();
+    this.levelTimer = 0;
+    this.worldTime = 0;
+    this.shakeTimer = 0;
+    this.camera.x = Math.max(0, Math.min(this.levelState.width - VIEW_WIDTH, this.player.x - VIEW_WIDTH * 0.35));
+    this.camera.y = Math.max(0, Math.min(this.levelState.height - VIEW_HEIGHT, this.player.y - VIEW_HEIGHT * 0.55));
+    this.audio.setAmbientTheme(this.levelState.theme.audioTheme);
+    this.audio.unlock();
+    this.audio.startAmbient();
+    this.setState(GAME_STATES.PLAYING);
+    this._updateHUD();
+  }
+
+  setState(nextState) {
+    this.state = nextState;
+    this._showOverlay(nextState);
+  }
+
+  _showOverlay(state) {
+    const toggle = (el, visible) => {
+      el.classList.toggle('hidden', !visible);
+    };
+    toggle(this.ui.hud, state === GAME_STATES.PLAYING || state === GAME_STATES.PAUSED);
+    toggle(this.ui.screenTitle, state === GAME_STATES.TITLE);
+    toggle(this.ui.screenPause, state === GAME_STATES.PAUSED);
+    toggle(this.ui.screenComplete, state === GAME_STATES.LEVEL_COMPLETE);
+    toggle(this.ui.screenGameOver, state === GAME_STATES.GAME_OVER);
+    toggle(this.ui.screenVictory, state === GAME_STATES.VICTORY);
+  }
+
+  _renderCharacterSelect() {
+    const container = this.ui.charSelectGrid;
+    container.innerHTML = '';
+    const icons = { hero: '🗡️', wizard: '🪄', orc: '🏏' };
+    CHARACTER_LIST.forEach((ch) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `char-card${this.selectedCharacter === ch.id ? ' selected' : ''}`;
+      btn.innerHTML = `
+        <span class="char-icon">${icons[ch.id] || '⚔️'}</span>
+        <div class="char-info">
+          <div class="char-name">${ch.name}</div>
+          <div class="char-weapon">${ch.weapon} — ${ch.desc}</div>
+        </div>
+      `;
+      btn.addEventListener('click', () => {
+        this.selectedCharacter = ch.id;
+        this.progress.character = ch.id;
+        saveProgress(this.progress);
+        this._renderCharacterSelect();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  _renderTitleStats() {
+    const container = this.ui.levelSelectGrid;
+    container.innerHTML = '';
+    const biomeClasses = {
+      'Crystal Forest': 'biome-forest',
+      'Sky Clouds': 'biome-clouds',
+      'Molten Depths': 'biome-underground',
+      'Frozen Frontier': 'biome-frozen',
+    };
+
+    LEVELS.forEach((lvl, idx) => {
+      const rec = this.progress.levels[lvl.id];
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `level-card ${biomeClasses[lvl.world] || ''}`;
+      const statusHtml = rec
+        ? `<div class="level-card-stats">✦ ${rec.bestCoins}/${lvl.coins.length} • ★ ${rec.bestGems}/${lvl.gems.length}</div>`
+        : `<div class="level-card-stats muted">${lvl.world}</div>`;
+      btn.innerHTML = `
+        <div class="level-card-num">Lv ${idx + 1}</div>
+        <div class="level-card-name">${lvl.title.split('—')[1].trim()}</div>
+        ${statusHtml}
+      `;
+      btn.addEventListener('click', () => {
+        this.audio.unlock();
+        this.audio.startAmbient();
+        this.loopCount = 1;
+        this.sessionRun = [];
+        this.loadLevel(idx);
+        this.canvas.focus();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  _triggerShake(magnitude, duration) {
+    this.shakeMagnitude = Math.max(this.shakeMagnitude, magnitude);
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+  }
+
+  _getCoinProgress() {
+    let collected = 0;
+    const coins = this.levelState.coins;
+    for (let i = 0; i < coins.length; i++) {
+      if (coins[i].collected) collected++;
+    }
+    return { collected, total: coins.length };
+  }
+
+  _getGemProgress() {
+    let collected = 0;
+    const gems = this.levelState.gems;
+    for (let i = 0; i < gems.length; i++) {
+      if (gems[i].collected) collected++;
+    }
+    return { collected, total: gems.length };
+  }
+
+  _updateHUD() {
+    if (!this.player) return;
+    const coinProg = this._getCoinProgress();
+    const gemProg = this._getGemProgress();
+    const charDef = CHARACTERS[this.player.characterId] || CHARACTERS.hero;
+
+    let heartsStr = '';
+    for (let i = 0; i < PLAYER_SIZE.MAX_HEARTS; i++) {
+      heartsStr += i < this.player.hearts ? '<span class="heart full">♥</span>' : '<span class="heart empty">♥</span>';
+    }
+    this.ui.hudHearts.innerHTML = heartsStr;
+    this.ui.hudLevel.textContent = `${this.levelState.title} • ${charDef.name}`;
+    this.ui.hudCoins.textContent = `${coinProg.collected} / ${coinProg.total}`;
+    this.ui.hudGems.textContent = `${gemProg.collected} / ${gemProg.total}`;
+    this.ui.hudTimer.textContent = formatTime(this.levelTimer);
+
+    if (this.loopCount > 1) {
+      this.ui.hudLoop.classList.remove('hidden');
+      this.ui.hudLoop.textContent = `LOOP ${this.loopCount} • ${this.loopSpeedMult.toFixed(2)}×`;
+    } else {
+      this.ui.hudLoop.classList.add('hidden');
+    }
+  }
+
+  _handleGlobalKeys() {
+    if (this.input.mutePressed) {
+      this.toggleMute();
+    }
+
+    if (this.state === GAME_STATES.PLAYING) {
+      if (this.input.pausePressed) {
+        this.setState(GAME_STATES.PAUSED);
+      } else if (this.input.restartPressed) {
+        this.loadLevel(this.currentLevelIndex);
+      }
+    } else if (this.state === GAME_STATES.PAUSED) {
+      if (this.input.pausePressed) {
+        this.setState(GAME_STATES.PLAYING);
+      } else if (this.input.restartPressed) {
+        this.loadLevel(this.currentLevelIndex);
+      }
+    } else if (this.state === GAME_STATES.GAME_OVER) {
+      if (this.input.restartPressed || this.input.confirmPressed) {
+        this.loadLevel(this.currentLevelIndex);
+      }
+    } else if (this.state === GAME_STATES.LEVEL_COMPLETE) {
+      if (this.input.confirmPressed) {
+        if (this.currentLevelIndex + 1 < LEVELS.length) {
+          this.loadLevel(this.currentLevelIndex + 1);
+        } else {
+          this._showVictory();
+        }
+      } else if (this.input.restartPressed) {
+        this.loadLevel(this.currentLevelIndex);
+      }
+    }
+  }
+
+  _stepFixed(dt) {
+    this.worldTime += dt;
+
+    if (this.shakeTimer > 0) {
+      this.shakeTimer = Math.max(0, this.shakeTimer - dt);
+      if (this.shakeTimer === 0) this.shakeMagnitude = 0;
+    }
+
+    if (this.state === GAME_STATES.TITLE) {
+      const maxCam = Math.max(0, this.levelState.width - VIEW_WIDTH);
+      this.camera.x = (0.5 - 0.5 * Math.cos(this.worldTime * 0.12)) * maxCam;
+      this.camera.y = Math.max(0, this.levelState.height - VIEW_HEIGHT);
+      updateMovingPlatforms(this.levelState.movingPlatforms, this.worldTime);
+      updateEnemies(this.levelState.enemies, dt, this.worldTime);
+      return;
+    }
+
+    if (this.state !== GAME_STATES.PLAYING) {
+      this.particles.update(dt);
+      return;
+    }
+
+    this.levelTimer += dt;
+    updateMovingPlatforms(this.levelState.movingPlatforms, this.worldTime);
+    updateEnemies(this.levelState.enemies, dt, this.worldTime);
+
+    const hooks = {
+      onJump: (player) => {
+        this.audio.playJump();
+        this.particles.spawnDust(player.x + player.w * 0.5, player.y + player.h, 7);
+      },
+      onLand: (player) => {
+        this.audio.playLand();
+        this.particles.spawnDust(player.x + player.w * 0.5, player.y + player.h, 8);
+      },
+      onAttack: (player, charDef) => {
+        this.audio.playAttack(charDef.attackType);
+        const fxX = player.x + player.w * 0.5 + player.facing * 24;
+        const fxY = player.y + player.h * 0.45;
+        if (charDef.attackType === 'club') {
+          this._triggerShake(4, 0.12);
+          this.particles.spawnBurst(fxX, fxY, {
+            count: 10,
+            colors: ['#ffad4f', '#fff3b0', '#ffffff'],
+            minSpeed: 40,
+            maxSpeed: 150,
+            life: 0.32,
+          });
+        } else if (charDef.attackType === 'sword') {
+          this.particles.spawnBurst(fxX, fxY, {
+            count: 8,
+            colors: ['#7ef9ff', '#ffffff'],
+            shape: 'diamond',
+            minSpeed: 50,
+            maxSpeed: 140,
+            life: 0.25,
+          });
+        } else {
+          this.particles.spawnBurst(fxX, fxY, {
+            count: 8,
+            colors: ['#c88cff', '#7ef9ff', '#ffffff'],
+            shape: 'star',
+            minSpeed: 30,
+            maxSpeed: 110,
+            life: 0.3,
+            gravity: 0,
+          });
+        }
+      },
+      onProjectilePop: (proj) => {
+        this.particles.spawnBurst(proj.x, proj.y, {
+          count: 12,
+          colors: ['#c88cff', '#7ef9ff', '#ffffff'],
+          shape: 'star',
+          minSpeed: 50,
+          maxSpeed: 160,
+          life: 0.38,
+          gravity: 40,
+        });
+      },
+      onEnemyDefeatedByAttack: (enemy, attackType) => {
+        this.audio.playStomp();
+        this._triggerShake(attackType === 'club' ? 6.5 : 4.5, 0.16);
+        this.particles.spawnBurst(enemy.x + enemy.w * 0.5, enemy.y + enemy.h * 0.5, {
+          count: 18,
+          colors: ['#ff9f43', '#7ef9ff', '#ffffff'],
+          shape: 'star',
+          minSpeed: 60,
+          maxSpeed: 220,
+          life: 0.55,
+        });
+      },
+      onCoinCollect: (coin) => {
+        this.audio.playCoin();
+        this.particles.spawnBurst(coin.x, coin.y, {
+          count: 12,
+          colors: ['#7ef9ff', '#ffffff', '#b8ffff'],
+          shape: 'diamond',
+          minSpeed: 50,
+          maxSpeed: 170,
+          life: 0.48,
+        });
+      },
+      onGemCollect: (gem) => {
+        this.audio.playGem();
+        this._triggerShake(4, 0.16);
+        this.particles.spawnBurst(gem.x, gem.y, {
+          count: 26,
+          colors: [gem.color, '#ffffff', '#fff29c'],
+          shape: 'star',
+          minSpeed: 70,
+          maxSpeed: 240,
+          minSize: 4,
+          maxSize: 8,
+          life: 0.78,
+        });
+        this.particles.spawnFloatingText(gem.x, gem.y - 22, `★ ${gem.name}!`, gem.color);
+      },
+      onSecretReveal: (sec) => {
+        this.audio.playSecretReveal();
+        this.particles.spawnBurst(sec.x + sec.w * 0.5, sec.y + sec.h * 0.5, {
+          count: 14,
+          colors: ['#b5ffce', '#fff4a3', '#ffffff'],
+          shape: 'star',
+          minSpeed: 30,
+          maxSpeed: 110,
+          life: 0.65,
+          gravity: -20,
+        });
+        this.particles.spawnFloatingText(sec.x + sec.w * 0.5, sec.y - 8, 'SECRET ALCOVE!', '#b5ffce');
+      },
+      onCheckpoint: (cp) => {
+        this.audio.playCheckpoint();
+        this.particles.spawnBurst(cp.x + 12, cp.y - 38, {
+          count: 20,
+          colors: ['#ffe680', '#ff9b42', '#ffffff'],
+          shape: 'star',
+          minSpeed: 50,
+          maxSpeed: 180,
+          life: 0.65,
+        });
+        this.particles.spawnFloatingText(cp.x, cp.y - 62, 'CHECKPOINT!', '#ffe680');
+      },
+      onEnemyStomp: (enemy) => {
+        this.audio.playStomp();
+        this._triggerShake(5.5, 0.16);
+        this.particles.spawnBurst(enemy.x + enemy.w * 0.5, enemy.y + enemy.h * 0.5, {
+          count: 16,
+          colors: ['#ff8ba7', '#fff2b2', '#ffffff'],
+          minSpeed: 60,
+          maxSpeed: 200,
+          life: 0.52,
+        });
+      },
+      onPlayerDamage: (player, shouldRespawn) => {
+        this.audio.playHurt();
+        this._triggerShake(8, 0.24);
+        player.hearts = Math.max(0, player.hearts - 1);
+        this.particles.spawnBurst(player.x + player.w * 0.5, player.y + player.h * 0.5, {
+          count: 16,
+          colors: ['#ff5e7e', '#ffc2d1', '#ffffff'],
+          minSpeed: 60,
+          maxSpeed: 210,
+          life: 0.5,
+        });
+
+        if (player.hearts <= 0) {
+          this.setState(GAME_STATES.GAME_OVER);
+          return;
+        }
+        if (shouldRespawn) {
+          this._respawnPlayer(player);
+        }
+      },
+      onHazardRespawn: (player) => {
+        this._respawnPlayer(player);
+      },
+      onPortalReached: (portal) => {
+        this._completeLevel(portal);
+      },
+    };
+
+    stepPlayerPhysics(this.player, this.levelState, this.input, dt, hooks, this.playerSpeedMult);
+    updateProjectiles(this.levelState, dt, hooks);
+    this.particles.update(dt);
+
+    const targetX = this.player.x + this.player.w * 0.5 + this.player.facing * 65 - VIEW_WIDTH * 0.5;
+    const targetY = this.player.y + this.player.h * 0.5 - VIEW_HEIGHT * 0.54;
+    const clampedX = Math.max(0, Math.min(this.levelState.width - VIEW_WIDTH, targetX));
+    const clampedY = Math.max(0, Math.min(this.levelState.height - VIEW_HEIGHT, targetY));
+    this.camera.x += (clampedX - this.camera.x) * Math.min(1, dt * 7.5);
+    this.camera.y += (clampedY - this.camera.y) * Math.min(1, dt * 6.5);
+
+    this._updateHUD();
+  }
+
+  _respawnPlayer(player) {
+    player.x = player.spawnX;
+    player.y = player.spawnY;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    player.ridingPlatform = null;
+    player.invulnTimer = PHYSICS.INVULN_DURATION;
+    this.particles.spawnBurst(player.x + player.w * 0.5, player.y + player.h * 0.5, {
+      count: 14,
+      colors: ['#7ef9ff', '#ffffff'],
+      shape: 'star',
+      minSpeed: 40,
+      maxSpeed: 130,
+      life: 0.45,
+    });
+  }
+
+  _completeLevel(portal) {
+    this.audio.playPortal();
+    this.particles.spawnBurst(portal.x, portal.y - 42, {
+      count: 32,
+      colors: [this.levelState.theme.portalPrimary, this.levelState.theme.portalSecondary, '#ffffff'],
+      shape: 'star',
+      minSpeed: 70,
+      maxSpeed: 260,
+      life: 0.85,
+    });
+
+    const coinProg = this._getCoinProgress();
+    const gemProg = this._getGemProgress();
+    const stats = {
+      levelId: this.levelState.id,
+      title: this.levelState.title,
+      coins: coinProg.collected,
+      totalCoins: coinProg.total,
+      gems: gemProg.collected,
+      totalGems: gemProg.total,
+      time: this.levelTimer,
+    };
+
+    const existingIdx = this.sessionRun.findIndex((s) => s.levelId === stats.levelId);
+    if (existingIdx >= 0) this.sessionRun[existingIdx] = stats;
+    else this.sessionRun.push(stats);
+
+    const saved = recordLevelCompletion(this.progress, this.levelState.id, stats);
+
+    this.ui.completeTitle.textContent = `${this.levelState.title} Cleared!`;
+    this.ui.completeCoins.textContent = `${stats.coins} / ${stats.totalCoins}`;
+    this.ui.completeGems.textContent = `${stats.gems} / ${stats.totalGems}`;
+    this.ui.completeTime.textContent = formatTime(stats.time);
+    this.ui.completeBestBadge.classList.toggle('hidden', !saved.isNewBest);
+    this.ui.btnNextLevel.textContent =
+      this.currentLevelIndex + 1 < LEVELS.length ? 'Next Level →' : `Complete Loop ${this.loopCount} ★`;
+
+    this.setState(GAME_STATES.LEVEL_COMPLETE);
+  }
+
+  _showVictory() {
+    let totalCoins = 0;
+    let maxCoins = 0;
+    let totalGems = 0;
+    let maxGems = 0;
+    let totalTime = 0;
+
+    // Group breakdown by the 4 worlds so all 12 levels stay clean & readable
+    const worldNames = ['Crystal Forest', 'Sky Clouds', 'Molten Depths', 'Frozen Frontier'];
+    const rows = worldNames.map((world) => {
+      const worldLvls = LEVELS.filter((l) => l.world === world);
+      let wCoins = 0;
+      let wMaxCoins = 0;
+      let wGems = 0;
+      let wMaxGems = 0;
+      let wTime = 0;
+
+      worldLvls.forEach((lvl) => {
+        const run = this.sessionRun.find((s) => s.levelId === lvl.id);
+        const rec = this.progress.levels[lvl.id];
+        const coins = run ? run.coins : rec ? rec.bestCoins : 0;
+        const gems = run ? run.gems : rec ? rec.bestGems : 0;
+        const time = run ? run.time : rec ? rec.bestTime : 0;
+        wCoins += coins;
+        wMaxCoins += lvl.coins.length;
+        wGems += gems;
+        wMaxGems += lvl.gems.length;
+        wTime += time;
+      });
+
+      totalCoins += wCoins;
+      maxCoins += wMaxCoins;
+      totalGems += wGems;
+      maxGems += wMaxGems;
+      totalTime += wTime;
+
+      return `
+        <div class="victory-row">
+          <span>${world} (3 Levels)</span>
+          <span>✦ ${wCoins}/${wMaxCoins}</span>
+          <span>★ ${wGems}/${wMaxGems}</span>
+          <span>⏱ ${wTime > 0 ? formatTime(wTime) : '--:--.-'}</span>
+        </div>
+      `;
+    });
+
+    const nextLoop = this.loopCount + 1;
+    const nextMult = Math.min(1.9, 1 + (nextLoop - 1) * 0.18).toFixed(2);
+    this.ui.victoryHeading.textContent = `Loop ${this.loopCount} Conquered!`;
+    this.ui.victoryCoins.textContent = `${totalCoins} / ${maxCoins}`;
+    this.ui.victoryGems.textContent = `${totalGems} / ${maxGems}`;
+    this.ui.victoryTime.textContent = formatTime(totalTime);
+    this.ui.victoryBreakdown.innerHTML = rows.join('');
+    this.ui.btnNextLoop.textContent = `Continue to Loop ${nextLoop} (${nextMult}× Faster!) →`;
+    this.setState(GAME_STATES.VICTORY);
+  }
+
+  _loop(now) {
+    const rawDt = (now - this.lastFrameTime) / 1000;
+    this.lastFrameTime = now;
+    const clampedDt = Math.min(Math.max(rawDt, 0), MAX_FRAME_DT);
+
+    this._handleGlobalKeys();
+
+    this.accumulator += clampedDt;
+    while (this.accumulator >= FIXED_DT) {
+      this._stepFixed(FIXED_DT);
+      this.accumulator -= FIXED_DT;
+      this.input.endFrame();
+    }
+
+    let shakeX = 0;
+    let shakeY = 0;
+    if (this.shakeTimer > 0 && this.shakeMagnitude > 0) {
+      shakeX = (Math.random() - 0.5) * 2 * this.shakeMagnitude;
+      shakeY = (Math.random() - 0.5) * 2 * this.shakeMagnitude;
+    }
+
+    const coinProgress = this.state === GAME_STATES.TITLE ? null : this._getCoinProgress();
+    this.renderer.renderScene(
+      this.levelState,
+      this.player,
+      this.camera,
+      this.particles,
+      this.worldTime,
+      shakeX,
+      shakeY,
+      coinProgress
+    );
+
+    requestAnimationFrame(this._loop);
+  }
+}
+
+// --- main.js ---
+function bootstrap() {
+  const canvas = document.getElementById('game-canvas');
+  const ui = {
+    hud: document.getElementById('hud'),
+    hudHearts: document.getElementById('hud-hearts'),
+    hudLevel: document.getElementById('hud-level'),
+    hudLoop: document.getElementById('hud-loop'),
+    hudCoins: document.getElementById('hud-coins'),
+    hudGems: document.getElementById('hud-gems'),
+    hudTimer: document.getElementById('hud-timer'),
+    btnHudMute: document.getElementById('btn-hud-mute'),
+    btnHudPause: document.getElementById('btn-hud-pause'),
+
+    screenTitle: document.getElementById('screen-title'),
+    btnStart: document.getElementById('btn-start'),
+    btnTitleMute: document.getElementById('btn-title-mute'),
+    charSelectGrid: document.getElementById('char-select-grid'),
+    levelSelectGrid: document.getElementById('level-select-grid'),
+
+    screenPause: document.getElementById('screen-pause'),
+    btnResume: document.getElementById('btn-resume'),
+    btnRestartPause: document.getElementById('btn-restart-pause'),
+    btnTitlePause: document.getElementById('btn-title-pause'),
+
+    screenComplete: document.getElementById('screen-complete'),
+    completeTitle: document.getElementById('complete-title'),
+    completeCoins: document.getElementById('complete-coins'),
+    completeGems: document.getElementById('complete-gems'),
+    completeTime: document.getElementById('complete-time'),
+    completeBestBadge: document.getElementById('complete-best-badge'),
+    btnNextLevel: document.getElementById('btn-next-level'),
+    btnReplayLevel: document.getElementById('btn-replay-level'),
+
+    screenGameOver: document.getElementById('screen-gameover'),
+    btnRetryGameOver: document.getElementById('btn-retry-gameover'),
+    btnTitleGameOver: document.getElementById('btn-title-gameover'),
+
+    screenVictory: document.getElementById('screen-victory'),
+    victoryHeading: document.getElementById('victory-heading'),
+    victoryCoins: document.getElementById('victory-coins'),
+    victoryGems: document.getElementById('victory-gems'),
+    victoryTime: document.getElementById('victory-time'),
+    victoryBreakdown: document.getElementById('victory-breakdown'),
+    btnNextLoop: document.getElementById('btn-next-loop'),
+    btnPlayAgain: document.getElementById('btn-play-again'),
+    btnTitleVictory: document.getElementById('btn-title-victory'),
+  };
+
+  const game = new Game(canvas, ui);
+  game.start();
+  canvas.focus();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootstrap);
+} else {
+  bootstrap();
+}
+
+})();
+
+</script>
+</body>
+</html>
